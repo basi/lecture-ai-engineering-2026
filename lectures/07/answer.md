@@ -251,7 +251,16 @@
   | エラー | 例外（`ClientError` のコード） | HTTP の状態コードと、`error.code`・`error.status`・`error.message`。キーの誤りは `details` の `reason` に出る |
 
   - Gemini 3 の Flash と Flash-Lite は、思考を完全には止められない。そこで、`thinkingLevel` に `minimal` を指定した（ctx7 で公式の文書を確かめた）。直接送った試しでは、指定なしと `minimal` のどちらも、思考のトークンは出なかった。
-- API キーの渡し方：
+- API キーの渡し方：Secrets Manager に置き、Lambda が実行のときに読む。キーは、Terraform の state にも、コードにも、Git にも入れない。
+  - 保存：Codespaces secret の `GEMINI_API_KEY` を、AWS CLI で保存した（`aws secretsmanager create-secret --name simplechat/gemini-api-key --secret-string "$GEMINI_API_KEY"`）。Terraform を通さないので、state にキーが残らない。
+  - Terraform：`data "aws_secretsmanager_secret"` で、名前から ARN などの情報だけを読む。Lambda の環境変数には、キーではなく ARN を渡す（`GEMINI_SECRET_ARN`）。
+  - 権限：Lambda の実行ロールに、このシークレットだけを読む権限（`secretsmanager:GetSecretValue`、対象はこのシークレットの ARN）を、別の `aws_iam_role_policy` として付けた。
+  - Lambda：最初の呼び出しのときに `get_secret_value` でキーを読み、グローバル変数に入れて使い回す。読めたときだけ使い回し、キーはログに書かない。キーを送るのは、Gemini API へのヘッダー `x-goog-api-key` だけ。
+  - 費用と片付け：シークレットは、置いている間、月 $0.40。Terraform の管理の外なので、片付けで `delete-secret` を使って消す。
+  - plan は `Plan: 1 to add, 1 to change, 0 to destroy.` だった。
+    - add：IAM ポリシー `gemini-secret-read`。対象（Resource）は、作ったシークレット 1 つの ARN だけ。
+    - change：Lambda。`source_code_hash` が変わり、環境変数に `GEMINI_SECRET_ARN`（ARN）が足され、`MODEL_ID` が `gemini-3.5-flash-lite` になった。
+    - 出力の `model_id` も変わる。plan の画面にも state にも、キーの値は出ない。
 - 観測した失敗と、その原因・修正の根拠：
   - **意図した失敗**：Lambda につなぐ前に、Codespaces から Gemini API に直接、わざと誤った要求を 3 つ送った（`gemini_probe.py`、[results/adv1.md](results/adv1.md)）。
 
@@ -362,6 +371,7 @@
 | 10 | 入力トークンは 30〜80 増える。戻すと `0/1/0` で、回答の長さが元に戻る | 5 問とも 59 増えた。戻すと `0/1/0` で、画面の回答も長文に戻った | 当たり |
 | 11 | 最小の要求は成功し、`usageMetadata` が返る | 200。`usageMetadata` が返った（入力 9、出力 37 トークン） | 当たり |
 | 12 | 役割 `assistant` は 400、無いモデルは 404、無効なキーは 401・403 ではなく 400 | 役割 `assistant` は 200。無いモデルは 404。無効なキーは 400（`API_KEY_INVALID`） | 役割は外れ、モデルとキーは当たり |
+| 13 | plan は `1/1/0`、戻すと `0/1/1`。戻すと `Using model:` が Nova Lite になる | `1/1/0`（IAM ポリシーの追加と、Lambda の更新）。戻す側は A1-5 で確かめる | 前半は当たり |
 
 </details>
 

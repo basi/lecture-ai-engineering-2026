@@ -50,3 +50,67 @@ set
 - 思考の指定なしと `thinkingLevel: minimal` のどちらも、`thoughtsTokenCount` が無かった（思考のトークンを使っていない）。`minimal` は受け付けられたので、パッチの設定はそのまま使う。
 - 役割を `assistant` にした要求（user → assistant → user）は、400 ではなく 200 で答えた。`promptTokenCount` が 14 で、1 問だけの 9 より多いので、3 つの発言はすべて入力に入っている。
 - 無効なキーは、401・403 ではなく 400（`INVALID_ARGUMENT`、reason は `API_KEY_INVALID`）だった。
+
+## A1-2：API キーを Secrets Manager に保存する
+
+```text
+$ test -n "$GEMINI_API_KEY" && echo set &&
+aws secretsmanager create-secret --name simplechat/gemini-api-key --secret-string "$GEMINI_API_KEY" --query Name --output text 2>&1 | mask
+set
+simplechat/gemini-api-key
+```
+
+## A1-3：パッチと model_id の変更の plan（`terraform show -no-color day7.tfplan | mask`）
+
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_iam_role_policy.chat_lambda_gemini_secret will be created
+  + resource "aws_iam_role_policy" "chat_lambda_gemini_secret" {
+      + id          = (known after apply)
+      + name        = "gemini-secret-read"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = "secretsmanager:GetSecretValue"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:simplechat/gemini-api-key-mkOYQ1"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + role        = "simplechat-chat-lambda-role"
+    }
+
+  # aws_lambda_function.chat will be updated in-place
+  ~ resource "aws_lambda_function" "chat" {
+        id                             = "simplechat-chat"
+      ~ last_modified                  = "2026-12-06T17:04:32.000+0000" -> (known after apply)
+      ~ source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM=" -> "lq+lfauR0IT61Zco1qGWo2wVtg3vKuhJsWJMQBjNNzM="
+        tags                           = {}
+        # (30 unchanged attributes hidden)
+
+      ~ environment {
+          ~ variables = {
+              + "GEMINI_SECRET_ARN"       = "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:simplechat/gemini-api-key-mkOYQ1"
+              ~ "MODEL_ID"                = "us.amazon.nova-lite-v1:0" -> "gemini-3.5-flash-lite"
+                # (1 unchanged element hidden)
+            }
+        }
+
+        # (3 unchanged blocks hidden)
+    }
+
+Plan: 1 to add, 1 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ model_id                   = "us.amazon.nova-lite-v1:0" -> "gemini-3.5-flash-lite"
+```
