@@ -300,7 +300,23 @@ Terraform will perform the following actions:
     }
 
 Plan: 0 to add, 1 to change, 0 to destroy.
+```
 
+`time terraform plan -out=day7.tfplan` の最後（ユーザーが画面から写したもの）：
+
+```text
+Saved the plan to: day7.tfplan
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "day7.tfplan"
+Releasing state lock. This may take a few moments...
+
+real    0m17.992s
+user    0m5.935s
+sys     0m1.358s
+```
+
+```text
 $ time terraform apply day7.tfplan 2>&1 | tee /tmp/apply.log | grep -E '^(Apply complete|Error)'
 Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
 
