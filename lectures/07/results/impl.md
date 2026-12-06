@@ -111,3 +111,34 @@ Terraform とは何ですか？ | 件数 1 | 出力トークン 中央値 48 | s
 - 入力トークンは、5 問とも 59 ずつ増えた（Hello は 1 から 60、桃太郎は 11 から 70 など）。足した指示の長さが 59 トークン。
 - 変更の後の推論の月額：20,000 ×（66.6 × $0.06 ＋ 48.4 × $0.24）÷ 1,000,000 ＝ $0.31。入力の分が 26% になった。
 - 2 往復目の入力は、535 トークンから 130 トークンに減った。1 往復目の回答が短くなったため。
+
+## I-4：戻したときの plan（`git restore simplechat/lambda/index.py` のあと）
+
+`git status` は空（`nothing to commit, working tree clean`）。
+
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_lambda_function.chat will be updated in-place
+  ~ resource "aws_lambda_function" "chat" {
+        id                             = "simplechat-chat"
+      ~ last_modified                  = "2026-12-06T16:58:01.000+0000" -> (known after apply)
+      ~ source_code_hash               = "IYeNkx43HYdBCTQ5MHiT24zbDkIpABBJDRHb4/boajY=" -> "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+        tags                           = {}
+        # (30 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+- `source_code_hash` は、STEP 3 の plan の値（`97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM=`）に、そのまま戻った。
+
+## I-4：戻したあとの画面
+
+apply のあと、画面で「LLM講座について」を送ると、長い回答が返った（ユーザーの報告。指示を足す前と同じ）。
