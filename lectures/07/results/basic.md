@@ -66,3 +66,19 @@ Terraform とは何ですか？ | 件数 1 | 出力トークン 中央値 512 | 
 - LLM 講座は、2 回とも「LLM」を法学修士（Master of Laws）と読んだ。
 - 最初の 1 回（Hello）は、Duration が 2,686.2 ms。2 回目の Hello（537.8 ms）より、ハンドラーの中で約 2.1 秒長かった。このほかに、Init Duration の 340.3 ms が加わる。
 - history の 2 往復目の入力は 535 トークン。1 往復目（入力 6）より 529 増えた。1 往復目の出力（512）と、2 つの質問の文がほぼそのまま足されている。
+
+## 公開範囲の確認（2026-12-07、`simplechat/terraform` で）
+
+サインアップの試しのユーザー名には、届かないアドレス（example.com）を使った。
+
+```text
+$ curl -s -o /dev/null -w 'S3 direct: %{http_code}\n' "https://$(terraform output -raw website_bucket_name).s3.amazonaws.com/index.html"
+S3 direct: 403
+$ curl -s -o /dev/null -w 'API with fake token: %{http_code}\n' -X POST "$(terraform output -raw chat_api_endpoint)" -H 'Authorization: fake-token' -H 'Content-Type: application/json' -d '{"message":"hello"}'
+API with fake token: 401
+$ aws cognito-idp sign-up --client-id "$(terraform output -raw user_pool_client_id)" --username nobody@example.com --password 'Example-Passw0rd' 2>&1 | mask
+
+aws: [ERROR]: An error occurred (NotAuthorizedException) when calling the SignUp operation: SignUp is not permitted for this user pool
+$ aws cognito-idp describe-user-pool --user-pool-id "$(terraform output -raw user_pool_id)" --query 'UserPool.UserPoolTier' --output text
+ESSENTIALS
+```
