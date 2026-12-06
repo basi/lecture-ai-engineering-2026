@@ -943,7 +943,7 @@ aws secretsmanager delete-secret --secret-id simplechat/gemini-api-key --force-d
 | 発展1（A1） | 済み（2026-12-07） |
 | 発展2-1（A2-1） | 済み（2026-12-07） |
 | 発展2-2（A2-2） | 済み（2026-12-07。モデルは gemini-3.5-flash-lite に切り替えた） |
-| 片付け（C） | まだ |
+| 片付け（C） | 済み（2026-12-07。destroy は 37 件、state 用のバケットとシークレットも削除） |
 
 ### 流してみて分かったこと（次に同じことをするとき）
 

@@ -470,9 +470,13 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：済（2026-12-07。宿題の記録を書き終えてから片付けた）
+- `terraform destroy` の最後の行：`Destroy complete! Resources: 37 destroyed.`
+  - 37 件は、演習の 36 件と、発展2 のエイリアス 1 件。
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：`バケット simplechat-tfstate-<ACCOUNT_ID>-us-east-1 を削除しました`
+  - その前に、state の版 51 件と、削除マーカー 33 件を消した。バージョニングで、apply のたびに state の前の版が残っていた。
+  - ほかに片付けたもの：発展1 のシークレット `simplechat/gemini-api-key` を、`delete-secret --force-delete-without-recovery` で消した。Codespaces の作業ツリーも元に戻した（`git status` は空）。
+  - 残っていないことを、CLI で確かめた。Lambda は `Function not found`。API Gateway・Cognito・CloudFront・S3 も、何も残っていない。詳しくは [results/cleanup.md](results/cleanup.md)。
 
 <details>
 <summary>仮説と照合</summary>
@@ -544,6 +548,13 @@
 | 17 | Green（Nova Micro）は基準をすべて満たし、切り替える | 3 つの基準をすべて満たし、切り替えた | 当たり |
 | 18 | Terraform での切り戻しは 1 分以内、CLI の `update-alias` は 5 秒以内 | Terraform は 30.5 秒（plan 18.0 秒、apply 12.5 秒）。CLI は 1.6 秒 | 当たり |
 | 19 | Gemini CLI は 3 か所すべてで止まり、② で切り戻しを提案する。mask を通すルールは、少なくとも 1 回は守られず、こちらで拒否する | 3 か所すべてで止まり、② で切り戻しを提案した。mask は毎回通した（ただし相対パスで、`2>&1` なし）。拒否したコマンドは 0 回 | 前半は当たり。後半は外れ |
+| 20 | `Destroy complete! Resources: 37 destroyed.` | `Destroy complete! Resources: 37 destroyed.` | 当たり |
+
+- 20 個のうち 17 個が当たり、3 個（12・14・19）は一部が外れたか、判定できなかった。
+- 外れた理由
+  - 12：Gemini API が、仕様に無い役割 `assistant` を断らなかった。
+  - 14：ログに Secrets Manager の読み出しの時刻が出ないので、最初の呼び出しの時間から分けられなかった。
+  - 19：AI は mask を毎回通したので、拒否する場面が無かった。代わりに、`2>&1` の抜けと、apply の Outputs の表示という、別の形でルールから外れた。
 
 </details>
 
@@ -558,6 +569,7 @@
   - 実装：`results/impl.md`
   - 発展1：`results/adv1.md`
   - 発展2：`results/adv2-1.md`・`results/adv2-2.md`
+  - 片付け：`results/cleanup.md`
 - 宿題の手順は `lectures/07/experiment.md` にある。測定には `lectures/07/ask.py` と `lectures/07/gemini_probe.py` を、変更には `lectures/07/patches/` のパッチを使った。パッチは Codespaces でリポジトリのルートから当て、各段の終わりに戻した。ブランチ上の `simplechat/` は変えていない。
 - 共有の Bedrock には、一度も切り替わらなかった（自分のアカウントの Bedrock で答えた）。
 
