@@ -1,0 +1,13 @@
+diff --git a/simplechat/lambda/index.py b/simplechat/lambda/index.py
+index c8cc79a..2f6d7b8 100644
+--- a/simplechat/lambda/index.py
++++ b/simplechat/lambda/index.py
+@@ -190,6 +190,8 @@ def lambda_handler(event, context):
+ 
+         # invoke_model用のリクエストペイロード
+         request_payload = {
++            # システムプロンプト（モデルへの指示）
++            "system": [{"text": "あなたは、AI エンジニアリングの講座の受講者を手伝うアシスタントです。LLM は大規模言語モデル（Large Language Model）のことです。日本語で、3 文以内で、要点だけを答えてください。"}],
+             "messages": bedrock_messages,
+             "inferenceConfig": {
+                 "maxTokens": 512,
