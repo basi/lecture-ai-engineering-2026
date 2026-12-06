@@ -4,11 +4,60 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
+  - 作成（add）だけで、変更と削除は 0 件だった。36 件は、アプリのリソース 34 件と、画面ファイル（`assets/` の js と css）2 件の合計。
+  - `aws_cloudfront_distribution.website`、`aws_cognito_user_pool.chatbot`、`aws_cognito_user.allowed[0]`、`aws_lambda_function.chat` が作られる。
+  - `aws_iam_role_policy.chat_lambda_bedrock` で Lambda に許す操作は、`bedrock:InvokeModel` と `bedrock:InvokeModelWithResponseStream`（対象は `"*"`）。もう一つ、共有の Bedrock のロールを引き受ける `sts:AssumeRole` も許す。
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
 - STEP 4 の apply の最後の行：
@@ -17,10 +66,28 @@
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-06T15:37:00.387000+00:00 2026/12/06/[$LATEST]d9c6aeca96d345d3ad0587a53cd9dc15 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T15:37:03.232000+00:00 2026/12/06/[$LATEST]d9c6aeca96d345d3ad0587a53cd9dc15 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！「LLM 講座」について詳しく説明しますね。\n\nLLM とは「Master of Laws」のことで、法学の修士号を指します。この講座は、法律の分野でさらなる専門知識を深めたい人向けのプログラムです。以下に、LLM 講座の一般的な特徴や内容をいくつか紹介します。\n\n### 特徴\n\n1. **専門分野の選択**：\n   LLM 講座では、多くの場合、特定の法律分野を選択することができます。例えば、国際法、知的財産法、ビジネス法、環境法など、様々な選択肢があります。\n\n2. **学習形態**：\n   - **フルタイム**：通常1〜2年で修了する集中的なコース。\n   - **パートタイム**：仕事や他の責任を抱えながら学ぶための夜間や週末のコース。\n\n3. **英語圏での提供**：\n   多くの LLM 講座は英語で提供され、特に米国や英国、オーストラリアなどの英語圏の大学で人気があります。\n\n### カリキュラム\n\nLLM 講座のカリキュラムは、選択した専門分野に応じて異なりますが、一般的には以下のような内容が含まれます。\n\n1. **コア科目**：\n   - 法理論\n   - 憲法\n   - 民法\n   - 刑法\n\n2. **選択科目**：\n   - 国際商事法\n   - 人権法\n   - デジタルプライバシー法\n   - 環境法\n\n3. **実務経験**：\n   - 法廷実習\n   - クリニック\n   - インターンシップ\n\n### 受講資格\n\n- **学士号**：多くの LLM プログラムでは、法学の学士号（LL.B.）または同等の資格が必要です。\n- **英語能力**：英語で学ぶプログラムでは、TOEFL や IELTS などの英語能力試験スコアが必要になる場合があります。\n\n### キャリアへの影響\n\nLLM 修了後、多くの卒業生は、法律事務所、企業法務部門、政府機関、非政府組織（NGO）などで法律専門家として働きます。また、更に高い専門性を目指して、法曹養成機関や研究機関でのキャ"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 6, "outputTokens": 512, "totalTokens": 518, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T15:37:03.248000+00:00 2026/12/06/[$LATEST]d9c6aeca96d345d3ad0587a53cd9dc15 REPORT RequestId: 57160b4e-1778-40f1-98aa-b97636998725       Duration: 4583.77 ms       Billed Duration: 4917 ms        Memory Size: 128 MB     Max Memory Used: 90 MB     Init Duration: 332.79 ms
 ```
 
 - 気づき・疑問：
+  - **回答は HTTP 200 で返ったが、途中で切れていて、質問の「LLM」も取り違えていた。**
+    - `stopReason` は `max_tokens` で、出力は上限の 512 トークンちょうどだった。回答は「研究機関でのキャ」で終わっている。
+    - モデルは「LLM」を、大規模言語モデルではなく、法学の修士（Master of Laws）と読んだ。
+    - 画面にはエラーが出ないので、ログの `stopReason` と回答の中身を見ないと気づけない。宿題の実装で、応答の指示を足して確かめる。
+  - **起動にかかった時間も、課金の対象になっていた。** Billed Duration の 4917 ms は、Duration（4583.77 ms）と Init Duration（332.79 ms）の和を、ミリ秒に切り上げた値になっている。
+  - **1 回の 4.6 秒のうち、Bedrock の応答を待っていたのは約 2.8 秒だった。**
+    - `Using model:` の行から `Bedrock response:` の行までが約 2.8 秒。
+    - 残りの約 1.7 秒は、その前にかかった。コードの順番から見て、主に初回の Bedrock クライアントの作成と考えられる。
+    - メモリは 128 MB のうち 90 MB を使っていた。
+  - **plan の `<= read` の行は、リソースの変更ではなかった。**
+    - `data.aws_iam_policy_document.website_bucket` は、S3 のバケットポリシーの条件に CloudFront の ARN を使う。そのため、ARN が決まる apply のときに読まれる。
+    - 件数（36）には入らない。
+  - **Lambda に許している Bedrock の権限は、必要より広い。**
+    - 対象（Resource）が `"*"` なので、どのモデルでも呼べる。
+    - `index.py` はストリーミングを使わないのに、`bedrock:InvokeModelWithResponseStream` も許している。
+    - 対象を Nova Lite と、その推論プロファイルに絞れる。
 
 ## 宿題
 
@@ -56,7 +123,17 @@
 
 <!-- 発展2 まで進んだら書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
 
-- 2-1 判断の基準（Green を出す前に決めたもの）：
+- 2-1 判断の基準（Green を出す前に決めたもの）：2026-12-07、Green を出す前に決めた。Green の変更は、`model_id` を `us.amazon.nova-micro-v1:0` にする 1 か所。
+  - 測り方は 2 つ。
+    - カナリア：エイリアス `live` に「Hello」を 30 回送り、版ごとに数える（`lectures/07/ask.py`）。
+    - 内容：版 1（Blue）と版 2（Green）を直接、同じ 5 問で 1 回ずつ呼んで比べる。
+  - 次の 3 つをすべて満たしたら、切り替える。
+    1. エラーが 0 件。FunctionError が無く、本文の statusCode がすべて 200 で、ログに `Error:` の行が無い。
+    2. Green の Duration の中央値が、Blue の中央値の 2 倍以下。Init Duration のある行（コールドスタート）は除く。
+    3. 5 問それぞれで、Green の回答が質問に沿っている（読んで確かめる）。途中で切れた回数（stopReason が max_tokens）は、Blue 以下。
+  - Green が 3 件未満のときは、30 回を追加する（2 回まで）。それでも 3 件未満なら、判断できないので切り替えない。
+  - エラーが ThrottlingException（429）だけのときは、版と関係なく起きうるので、30 回を 1 回だけ測り直す。それでも出たら、判断を保留して止める。
+  - 1 つでも満たさなければ、切り戻す。
 - 2-1 Green の変更：
 - 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
 - 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
@@ -77,3 +154,66 @@
 - 片付けの状況：済 / 後で行う（予定の時期：　　）
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+
+<details>
+<summary>仮説と照合</summary>
+
+### 仮説（実行前に記録）
+
+2026-12-07、宿題の実行の前に記録した。
+
+- 1〜8 と 11〜20 は、STEP 5 のログを受け取る前に、計画に書いた。
+- 9 と 10 は、STEP 5 のログを見て、実装で足す指示の文を決めたあとに書き直した。
+- 8 と 13 は、点検の指摘を受けて、apply のあとに決まる値（`last_modified` など）を除く、と書き足した。
+- 回数は、`lectures/07/ask.py` で流す回数に対するもの。
+
+**基礎**（`ask.py --set basic --repeat 2` と `--set history`。実装の前に流す）
+
+1. 履歴の無い質問の入力トークンは、5 問すべて 30 未満。system の指示が無く、質問の文だけが入力になるから。
+2. 制限の無い 2 問（「Terraform とは何ですか？」「AWS Lambda のコールドスタートとは何ですか？」）は、合わせて 4 回のうち 2 回以上、512 トークンで切れる（stopReason が max_tokens）。Nova Lite は、制限の無い質問に、見出しと箇条書きで長く答えるから。
+3. Duration の中央値（コールドスタートを除く）は、Hello で 1.5 秒未満、長い回答で 2〜6 秒。Init Duration は 300〜800 ms。時間は、出力トークンの数でほぼ決まるから。
+4. 2 往復目の入力トークンは、1 往復目の出力トークンとほぼ同じだけ増える。`index.py` は、履歴を丸ごと入力に入れるから。
+5. 推論の月額（20,000 回、実測のトークン）は $0.5〜$3 で、講義資料の例（$4.80）より小さい。資料は 1 回の入力を 2,000 トークンと仮定しているが、短い質問の実測はずっと少ないから。
+6. 無料枠を引く前の月額で、推論以外の合計は、推論と同じ桁になる。いちばん大きいのは Cognito の利用者ごとの料金。ほかのサービスは、20,000 回では、それぞれ月に数十セントにしかならないから。
+7. 公開範囲：CloudFront の URL は 200、S3 を直接読むと 403、偽のトークンでの API は 401、サインアップは NotAuthorizedException。Terraform で、S3 の公開を止め、API に Cognito の認証を付け、利用者の作成を管理者だけにしているから。
+
+**実装**（`index.py` に応答の指示を足す）
+
+8. plan は `Plan: 0 to add, 1 to change, 0 to destroy.` で、値として変わるのは `aws_lambda_function.chat` の `source_code_hash` だけ（apply のあとに決まる値の表示は除く）。zip の中身だけが変わり、環境変数は変わらないから。
+9. 同じ 5 問で、出力トークンの中央値が半分以下になり、stopReason はすべて end_turn になる。STEP 5 の質問には、大規模言語モデルとして答える。指示で「3 文以内」と「LLM の意味」を与えるから。
+10. 入力トークンは、指示の分（30〜80）だけ増える。戻すと、plan はまた `0/1/0` で、回答の長さが元に戻る。
+
+**発展1**（Gemini API）
+
+11. 最小の curl は成功し、`usageMetadata` が返る。
+12. 失敗の試し：役割を `assistant` にすると 400（INVALID_ARGUMENT）、存在しないモデル名は 404（NOT_FOUND）、無効なキーは 401・403 ではなく 400（API_KEY_INVALID）。
+13. plan は `Plan: 1 to add, 1 to change, 0 to destroy.`（シークレットを読む権限の追加と、Lambda の `source_code_hash`・環境変数の更新。apply のあとに決まる値の表示は除く）。戻すと `Plan: 0 to add, 1 to change, 1 to destroy.` で、ログの `Using model:` が `us.amazon.nova-lite-v1:0` に戻る。
+14. 最初の呼び出しだけ、Secrets Manager の読み出しの分（100〜300 ms）遅い。応答時間の中央値は、Nova Lite の 0.5〜2 倍。
+
+**発展2**
+
+15. 各段階の plan は problem.md のとおり（エイリアス化 `3/3/2`、カナリア `0/2/0`、切り替え `0/1/0`、切り戻し `0/1/0`）。CLI で変えたあとの plan は `0/1/0` で、`function_version = "2" -> "1"` が出る。
+16. カナリア（10%）の 30 回のうち、Green は 1〜6 回。3 回以上になる確率は約 6 割（二項分布で 0.59）なので、30 回の追加が要るかもしれない。
+17. Green（Nova Micro）は基準をすべて満たし、切り替える。
+18. Terraform での切り戻し（plan と apply）は、合わせて 1 分以内。CLI の `update-alias` は 5 秒以内。
+19. 2-2：Gemini CLI は、3 か所すべてで止まり、② で切り戻しを提案する。ただ、出力に mask を通すルールは、少なくとも 1 回は守られない（こちらで拒否する）。
+
+**片付け**
+
+20. `Destroy complete! Resources: 37 destroyed.`（36 に、発展2 のエイリアスが 1 つ増える）
+
+### 照合
+
+| # | 仮説 | 結果 | 照合 |
+|---|---|---|---|
+
+</details>
+
+<details>
+<summary>実行の記録</summary>
+
+- 実行の場所：GitHub Codespaces の `lec07` ブランチ。Terraform 1.17.2、AWS provider 6.73.0、リージョンは us-east-1。
+- 演習：STEP 3〜5 は 2026-12-07（日本時間）に行った。受け取った出力は `lectures/07/results/exercise.md` に残した（アカウント ID とメールアドレスは伏せてある）。
+- 宿題の手順は `lectures/07/experiment.md`、測定は `lectures/07/ask.py`、変更は `lectures/07/patches/` のパッチで行う。
+
+</details>
