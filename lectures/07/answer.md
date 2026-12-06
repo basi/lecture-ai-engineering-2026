@@ -60,7 +60,9 @@
     }
 ```
 
-- STEP 4 の apply の最後の行：
+- STEP 4 の apply の最後の行：`Apply complete!` の行は、画面に残っていなかった。
+  - 代わりに、`terraform state list | grep -vc '^data\.'` で、state にあるリソース（data を除く）を数えた。36 件で、STEP 3 の plan の `36 to add` と同じだった。
+  - STEP 5 で、画面のログインと回答、API の 401 も確かめた。
 - STEP 4 の `cloudfront_distribution_id`：`E3VTPCQFEBGW2M`
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
   - トークンの無い要求は、API Gateway の Cognito の認証で止まった。Lambda は呼ばれないので、Lambda のログにも出ない。

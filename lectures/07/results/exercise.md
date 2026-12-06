@@ -135,6 +135,15 @@ Plan: 36 to add, 0 to change, 0 to destroy.
 
 answer.md の演習の欄に、そのまま貼った（36 行）。
 
+## STEP 4：apply の結果
+
+`Apply complete!` の行は、画面に残っていなかった。代わりに数えた、state のリソース（data を除く）の件数：
+
+```text
+$ terraform state list | grep -vc '^data\.'
+36
+```
+
 ## STEP 4：`terraform output -raw cloudfront_distribution_id`
 
 ```text
