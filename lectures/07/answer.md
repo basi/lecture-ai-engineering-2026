@@ -236,10 +236,30 @@
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
-- 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
+- 接続先と、使ったモデル：Gemini API の generateContent（`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`）。モデルは `gemini-3.5-flash-lite` で、応答の `modelVersion` も同じだった。
+- API の仕様（認証・リクエストとレスポンスの形）：Bedrock とは、認証・役割の名前・入れ物の名前が違う。
+
+  | 項目 | Bedrock（Nova、元のコード） | Gemini API |
+  |---|---|---|
+  | 認証 | Lambda の実行ロール（IAM） | ヘッダー `x-goog-api-key` に API キー |
+  | 会話 | `messages`。役割は `user`・`assistant` | `contents`。役割は `user`・`model` |
+  | 本文 | `"content": [{"text": …}]` | `"parts": [{"text": …}]` |
+  | 生成の設定 | `inferenceConfig`（`maxTokens` など） | `generationConfig`（`maxOutputTokens` など）。思考の深さは `thinkingConfig.thinkingLevel` |
+  | 回答 | `output.message.content[0].text` | `candidates[0].content.parts[*].text`（思考の部分は除く） |
+  | 止まった理由 | `stopReason`（`end_turn`・`max_tokens`） | `finishReason`（`STOP`・`MAX_TOKENS` など） |
+  | トークン数 | `usage`（`inputTokens`・`outputTokens`） | `usageMetadata`（`promptTokenCount`・`candidatesTokenCount`・`totalTokenCount`。思考があれば `thoughtsTokenCount`） |
+  | エラー | 例外（`ClientError` のコード） | HTTP の状態コードと、`error.code`・`error.status`・`error.message`。キーの誤りは `details` の `reason` に出る |
+
+  - Gemini 3 の Flash と Flash-Lite は、思考を完全には止められない。そこで、`thinkingLevel` に `minimal` を指定した（ctx7 で公式の文書を確かめた）。直接送った試しでは、指定なしと `minimal` のどちらも、思考のトークンは出なかった。
 - API キーの渡し方：
 - 観測した失敗と、その原因・修正の根拠：
+  - **意図した失敗**：Lambda につなぐ前に、Codespaces から Gemini API に直接、わざと誤った要求を 3 つ送った（`gemini_probe.py`、[results/adv1.md](results/adv1.md)）。
+
+    | 試したこと（変えた 1 点） | 期待 | 実際（根拠） | 分かったこと |
+    |---|---|---|---|
+    | モデル名を、無い名前にした | 404 | 404 `NOT_FOUND`（`models/gemini-0.0-no-such-model is not found for API version v1beta …`） | 接続先（URL のモデル名）の誤りは 404 で分かる |
+    | API キーを、無効な値にした | 401・403 ではなく 400 | 400 `INVALID_ARGUMENT`（`API key not valid.`、reason は `API_KEY_INVALID`） | 認証の誤りでも 401・403 にならない。状態コードだけでなく、`error.status` と `reason` を見る |
+    | 役割に `assistant` を使った | 400 | **200**。答えが返った（`promptTokenCount` が 14 で、3 つの発言がすべて入力に入った） | 仕様の役割は `user`・`model` だが、`assistant` も断られない。この受け入れは仕様に無く、変わるかもしれないので、コードは仕様どおり `model` に変えて送る |
 - 動作の結果（Lambda のログなど）：
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
 
@@ -340,6 +360,8 @@
 | 8 | 実装の plan は `0/1/0` で、値が変わるのは `source_code_hash` だけ | `0/1/0`。変わったのは `source_code_hash` で、ほかは `last_modified`（apply のあとに決まる）だけ | 当たり |
 | 9 | 出力トークンの中央値が半分以下、stopReason はすべて end_turn。STEP 5 の質問に大規模言語モデルとして答える | 中央値は 482.5 から 52.5。end_turn は 10/10。画面と ask.py の 3 回とも、大規模言語モデルとして答えた | 当たり |
 | 10 | 入力トークンは 30〜80 増える。戻すと `0/1/0` で、回答の長さが元に戻る | 5 問とも 59 増えた。戻すと `0/1/0` で、画面の回答も長文に戻った | 当たり |
+| 11 | 最小の要求は成功し、`usageMetadata` が返る | 200。`usageMetadata` が返った（入力 9、出力 37 トークン） | 当たり |
+| 12 | 役割 `assistant` は 400、無いモデルは 404、無効なキーは 401・403 ではなく 400 | 役割 `assistant` は 200。無いモデルは 404。無効なキーは 400（`API_KEY_INVALID`） | 役割は外れ、モデルとキーは当たり |
 
 </details>
 
