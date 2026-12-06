@@ -46,8 +46,9 @@ BASIC_QUESTIONS = [
     "Terraform とは何ですか？",
     "AWS Lambda のコールドスタートとは何ですか？",
 ]
-# STEP 5 の質問。文字列を入れると、basic の最後（--extra の前）に足される。None なら足さない
-STEP5_QUESTION: str | None = None
+# STEP 5 の回答（「LLM」を法学の修士と取り違えた）から作った質問。basic の最後（--extra の前）に足す。
+# STEP 5 で画面から送った文と同じとは限らない。その文は、実装のあとに画面から送って比べる。None なら足さない
+STEP5_QUESTION: str | None = "LLM 講座について教えて"
 HISTORY_FIRST = "Terraform とは何ですか？"
 HISTORY_SECOND = "いまの説明を、もっと短くまとめてください。"
 

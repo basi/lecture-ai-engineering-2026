@@ -93,10 +93,60 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎（実装・発展1・発展2 は、これから進める）
 - やったこと：
+  - 演習の STEP 5 までを終えた（2026-12-07）。
+  - 基礎の 4 つ（動作・公開範囲・構成・月額試算）を記録した。材料は、STEP 3 の plan、STEP 5 のログ、Terraform のコード。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+  - **動作**：2026-12-07 0:37（日本時間）に、画面から質問を 1 つ送った。ログで確かめたことは次のとおり。
+    - 使ったモデル：`us.amazon.nova-lite-v1:0`
+    - トークン数：入力 6、出力 512。出力は上限（`maxTokens` の 512）に達して止まった（stopReason は max_tokens）。
+    - 実行時間：Duration は 4,583.77 ms。このうち、Bedrock の応答を待った時間は約 2.8 秒だった。
+    - 起動の時間：初回の起動（コールドスタート）で、Init Duration の 332.79 ms が加わった。課金される時間（Billed Duration）は 4,917 ms。
+    - メモリ：割り当ての 128 MB のうち、90 MB を使った。
+  - **公開範囲**：STEP 3 の plan と、Terraform のコードで確かめた。
+
+    | 対象 | 使える人 | 決めている設定 |
+    |---|---|---|
+    | 画面の URL（CloudFront） | URL を知っている人は、誰でも開ける。ただし、出るのはログイン画面まで | CloudFront は公開。HTTP は HTTPS に転送する |
+    | 画面ファイル（S3） | 直接は、誰も読めない。CloudFront を通してだけ配る | 一般公開を止める 4 項目が、すべて true。バケットポリシーは、このディストリビューション（`AWS:SourceArn`）の CloudFront にだけ、`s3:GetObject` を許す |
+    | API（`POST /chat`） | ログインした利用者だけ。トークンの無い要求には、API Gateway が 401 を返す。Lambda は呼ばれない | メソッドの認証は `COGNITO_USER_POOLS`（`Authorization` ヘッダーの ID トークンを確かめる）。確かめた結果は 300 秒キャッシュする |
+    | サインアップ | 誰もできない。利用者を作れるのは管理者（Terraform）だけ。ログインできるのは、`allowed_emails` の 1 件だけ | Cognito の `allow_admin_create_user_only = true`。画面にも Create Account のタブが無い（`hideSignUp`） |
+    | Lambda を直接呼ぶ | このアカウントの AWS の権限を持つ人だけ（演習では自分だけ） | API Gateway からの呼び出しは、`aws_lambda_permission` で、この API の `POST /chat` にだけ許す |
+
+    - ログインしないとできないこと：質問を送ること（API の呼び出し）。画面は開けるが、ログイン画面から先に進めない。
+    - 気をつける点：画面ファイルと `config.js`（API の URL や Cognito の ID）は、誰でも読める。CORS は `*` で、どのサイトのページからでも API を呼べる形になっている。ただし、トークンが無ければ 401 になる。
+  - **構成**：「演習で作るアプリ」の表の役割ごとに、plan で作られた 36 件を分けた。名前は `terraform state list` と同じ。state list には、このほかに data が 8 件出る。
+
+    | 役割 | AWS のサービス | リソース | 件数 |
+    |---|---|---|---:|
+    | 画面の配信（CDN） | CloudFront | `aws_cloudfront_distribution.website`、`aws_cloudfront_origin_access_control.website`（S3 を読むための署名の設定） | 2 |
+    | 画面ファイルの保存 | S3 | バケット（`aws_s3_bucket.website`）と、その公開の禁止・ポリシー・CORS。画面ファイル（`aws_s3_object` の `index_html`・`config_js`・`frontend` の 2 件） | 8 |
+    | 利用者の認証 | Cognito | `aws_cognito_user_pool.chatbot`、`aws_cognito_user_pool_client.chatbot`、`aws_cognito_user.allowed[0]` | 3 |
+    | API の入口 | API Gateway | REST API・リソース `/chat`・認可（Cognito）・`POST` と `OPTIONS` のメソッドと連携（`OPTIONS` は CORS の事前確認）・4XX と 5XX の応答・デプロイ・ステージ `prod` | 17 |
+    | アプリの処理 | Lambda | `aws_lambda_function.chat`、`aws_lambda_permission.api_gateway`、実行ロール（`aws_iam_role.chat_lambda`）と、ログを書く権限（`aws_iam_role_policy_attachment.chat_lambda_basic`） | 4 |
+    | 回答の生成 | Bedrock | `aws_iam_role_policy.chat_lambda_bedrock`（呼び出す権限）。モデルは Lambda の環境変数 `MODEL_ID` で指定する。Bedrock 自体は、Terraform で作るものではない | 1 |
+    | ログ | CloudWatch Logs | `aws_cloudwatch_log_group.chat_lambda`（保持は 7 日） | 1 |
+
+  - **月額試算**（推論）
+    - 前提：利用者 100 人 × 1 日 10 回 × 20 日 ＝ 月 20,000 回（problem.md の例）。
+    - 単価：Nova Lite は、100 万トークンあたり、入力 $0.06、出力 $0.24（講義資料 p.95、2026-11-25 時点）。
+    - 計算：20,000 ×（6 × $0.06 ＋ 512 × $0.24）÷ 1,000,000 ＝ $2.46。
+
+      | 場合 | 1 回の入力（トークン） | 1 回の出力（トークン） | 回数（月） | 推論の月額（USD） |
+      |---|---:|---:|---:|---:|
+      | 通常時（STEP 5 の実測。履歴なし） | 6 | 512 | 20,000 | 2.46 |
+      | 長い会話（講義資料の仮定） | 2,000 | 500 | 20,000 | 4.80 |
+      | 急増時（利用が 10 倍で、長い会話） | 2,000 | 500 | 200,000 | 48.00 |
+
+    - 実測の場合は、費用の 99.7% が出力の分だった。出力の上限（512 トークン）が、1 回の費用の上限（約 $0.000123）も決めている。
+    - 会話を続けると、それまでの会話も入力に入るので、入力が増える。実装の前の測定（`ask.py --set history`）で、増え方を確かめる。
+  - **失敗した場所**（講義資料 p.105 の到達目標）
+    - 回答が途中で切れ、「LLM」を取り違えた。失敗したのは、Lambda が Bedrock を呼んだところ（モデルの出力）。HTTP は 200 で、画面にもエラーは出ない。ログの stopReason（max_tokens）と、回答の中身で分かった。
+    - ログインしない要求は、API Gateway の Cognito の認証で止まり（401）、Lambda には届かない。そのため、Lambda のログにも出ない。
 - AI ツールを使った箇所と、自分で確かめた範囲：
+  - Claude Code（Opus 5.5）を使った箇所：plan とログの読み取りと要約、answer.md の文、月額の計算、宿題の手順書（`experiment.md`）・パッチ・測定スクリプト（`ask.py`）の作成。
+  - 自分で行ったこと：Codespaces でのコマンドの実行（init・plan・apply・ログ）と、ブラウザでの操作（ログイン、パスワードの変更、質問）。
 - 気づき・疑問：
 
 ### 実装 の記録
