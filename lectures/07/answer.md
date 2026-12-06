@@ -476,7 +476,7 @@
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：`バケット simplechat-tfstate-<ACCOUNT_ID>-us-east-1 を削除しました`
   - その前に、state の版 51 件と、削除マーカー 33 件を消した。バージョニングで、apply のたびに state の前の版が残っていた。
   - ほかに片付けたもの：発展1 のシークレット `simplechat/gemini-api-key` を、`delete-secret --force-delete-without-recovery` で消した。Codespaces の作業ツリーも元に戻した（`git status` は空）。
-  - 残っていないことを、CLI で確かめた。Lambda は `Function not found`。API Gateway・Cognito・CloudFront・S3 も、何も残っていない。詳しくは [results/cleanup.md](results/cleanup.md)。
+  - 残っていないことを、CLI で確かめた。Lambda は `Function not found`。API Gateway・Cognito・CloudFront・S3・CloudWatch Logs・Secrets Manager にも、何も残っていない。詳しくは [results/cleanup.md](results/cleanup.md)。
 
 <details>
 <summary>仮説と照合</summary>

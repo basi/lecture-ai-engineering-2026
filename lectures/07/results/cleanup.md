@@ -41,4 +41,4 @@ CloudFront:（なし）
 S3:（なし）
 ```
 
-- CloudWatch Logs と Secrets Manager の確認は、貼り付けたコマンドの行が崩れて流れなかった。1 行ずつ流し直している。
+- CloudWatch Logs と Secrets Manager の確認は、貼り付けたコマンドの行が崩れて、最初は流れなかった。1 行ずつ流し直すと、どちらも何も表示しなかった（ロググループ `/aws/lambda/simplechat…` も、シークレット `simplechat/gemini-api-key` も残っていない）。
