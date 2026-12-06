@@ -150,3 +150,34 @@ LLM（Large Language Model）講座は、大規模言語モデルの仕組み、
 ```
 
 - 指示が無いのに、「LLM」を大規模言語モデルとして答えた。画面は、それまでの会話を毎回送るので、直前の指示ありの回答が履歴に入っていた可能性が高い。
+
+## I-4：戻したあとの測定（履歴なし）`python3 ../../lectures/07/ask.py --set basic 2>&1 | mask`
+
+```text
+開始: 2026-12-07 02:07:52 JST
+関数: simplechat-chat
+セット: basic（質問 5 件）× 1 回
+列: 番号 | 質問の先頭 | ExecutedVersion | 状態 | モデル | トークン | stop | Duration | Init | 最大メモリ | 共有ロール | 経過 | 回答の先頭
+#01 | Hello | v=$LATEST | 200 | us.amazon.nova-lite-v1:0 | in=1 out=78 | stop=end_turn | dur=951.7ms | init=- | mem=90MB | 共有=なし | 2.82s | Hello! How can I assist you today? If yo…
+#02 | 桃太郎の話を3行で教えて | v=$LATEST | 200 | us.amazon.nova-lite-v1:0 | in=11 out=91 | stop=end_turn | dur=1185.1ms | init=- | mem=90MB | 共有=なし | 2.68s | 昔、ある村に年頃の息子がいない老夫婦がいました。突然、村に桃が流れ着き、中から赤…
+#03 | Terraform とは… | v=$LATEST | 200 | us.amazon.nova-lite-v1:0 | in=6 out=512 | stop=max_tokens | dur=4280.2ms | init=- | mem=90MB | 共有=なし | 6.03s | Terraform は、インフラストラクチャをコードとして記述し、プロビジョニン…
+#04 | AWS Lambda の… | v=$LATEST | 200 | us.amazon.nova-lite-v1:0 | in=12 out=512 | stop=max_tokens | dur=3071.9ms | init=- | mem=90MB | 共有=なし | 4.81s | AWS Lambda におけるコールドスタート（Cold Start）とは、La…
+#05 | LLM 講座について教え… | v=$LATEST | 200 | us.amazon.nova-lite-v1:0 | in=8 out=512 | stop=max_tokens | dur=3606.6ms | init=- | mem=90MB | 共有=なし | 5.12s | LLM（Master of Laws、法学修士）講座は、法学の専門知識を深めたい…
+
+== まとめ（ExecutedVersion ごと） ==
+v=$LATEST
+  件数 5 / エラー 0 / コールドスタート 0
+  Duration 中央値 3071.9ms（コールドスタートを除く） / 最大 4280.2ms
+  トークン 中央値 入力 8 / 出力 512
+  stop: max_tokens=3 end_turn=2
+  モデル: us.amazon.nova-lite-v1:0
+
+== まとめ（質問ごと） ==
+Hello | 件数 1 | 出力トークン 中央値 78 | stop: end_turn=1 | 回答の文字数 中央値 314
+桃太郎の話を3行で教えて | 件数 1 | 出力トークン 中央値 91 | stop: end_turn=1 | 回答の文字数 中央値 116
+Terraform とは何ですか？ | 件数 1 | 出力トークン 中央値 512 | stop: max_tokens=1 | 回答の文字数 中央値 1118
+AWS Lambda のコールドスタートとは何ですか？ | 件数 1 | 出力トークン 中央値 512 | stop: max_tokens=1 | 回答の文字数 中央値 958
+LLM 講座について教えて | 件数 1 | 出力トークン 中央値 512 | stop: max_tokens=1 | 回答の文字数 中央値 872
+```
+
+- 履歴が無いと、また法学修士と取り違えた。入力トークンも、変更の前と同じ値（1・11・6・12・8）に戻った。
