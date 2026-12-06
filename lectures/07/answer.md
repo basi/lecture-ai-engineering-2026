@@ -269,7 +269,36 @@
     | モデル名を、無い名前にした | 404 | 404 `NOT_FOUND`（`models/gemini-0.0-no-such-model is not found for API version v1beta …`） | 接続先（URL のモデル名）の誤りは 404 で分かる |
     | API キーを、無効な値にした | 401・403 ではなく 400 | 400 `INVALID_ARGUMENT`（`API key not valid.`、reason は `API_KEY_INVALID`） | 認証の誤りでも 401・403 にならない。状態コードだけでなく、`error.status` と `reason` を見る |
     | 役割に `assistant` を使った | 400 | **200**。答えが返った（`promptTokenCount` が 14 で、3 つの発言がすべて入力に入った） | 仕様の役割は `user`・`model` だが、`assistant` も断られない。この受け入れは仕様に無く、変わるかもしれないので、コードは仕様どおり `model` に変えて送る |
-- 動作の結果（Lambda のログなど）：
+
+  - **意図せず見つかった落とし穴**（失敗にはならなかった）：画面からの 1 回目の応答は、回答が 2 つの `parts`（`"LLM（"` と残りの全部）に分かれていた。
+    - problem.md の表のとおり `candidates[0].content.parts[0].text` だけを読むと、画面には「LLM（」しか出ない。HTTP は 200 なので、エラーにもならない。
+    - パッチは、text の parts を（思考の部分を除いて）すべて連結していたので、全文が出た。
+    - 根拠は、Lambda のログの `Gemini response:` の行（`"parts": [{"text": "LLM（"}, {"text": "大規模言語モデル…"}]`）。
+  - **意図せず起きた失敗**：Lambda から呼んだときは無かった（エラー 0 件、429 も無し）。
+- 動作の結果（Lambda のログなど）：apply は `Apply complete! Resources: 1 added, 1 changed, 0 destroyed.`。画面でも `ask.py` でも、エラーなく答えた（[results/adv1.md](results/adv1.md)）。
+  - 画面（「会話をクリア」のあとに「LLM講座について」）：「LLM（大規模言語モデル：Large Language Model）講座は、ChatGPTやClaudeなどの生成AIの基盤となる技術を学び、ビジネスや開発に活かすためのプログラムです。」と答えた。指示を足していないのに、大規模言語モデルとして答えた。取り違えは、Nova Lite の癖だった。
+  - Lambda のログ（画面からの 1 回目。回答の文の途中は「…」で省いた。全文は results にある）：
+
+    ```text
+    2026-12-06T17:18:27.611000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd Using model: gemini-3.5-flash-lite
+    2026-12-06T17:18:36.435000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd Gemini response: {"candidates": [{"content": {"parts": [{"text": "LLM（"}, {"text": "大規模言語モデル：Large Language Model）講座は、…、ユ"}], "role": "model"}, "finishReason": "MAX_TOKENS", "index": 0}], "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 515, "totalTokenCount": 520, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 5}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "5pgVa_61Dt7i0_gP_YaZyQo"}
+    2026-12-06T17:18:36.455000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd REPORT RequestId: c3466e1b-f19e-4a18-8f12-07a796b39c61       Duration: 8843.53 ms       Billed Duration: 9213 ms        Memory Size: 128 MB     Max Memory Used: 91 MB     Init Duration: 369.03 ms
+    ```
+
+  - 同じ 5 問を、Nova Lite（実装の前）と比べた。
+
+    | | Nova Lite（10 回） | Gemini（5 回） |
+    |---|---:|---:|
+    | エラー | 0 | 0 |
+    | 出力トークン（中央値） | 482.5 | 508 |
+    | 上限で切れた回数 | 5/10 | 3/5 |
+    | Duration の中央値（ms、コールドスタートを除く） | 3,062.7 | 3,139.0 |
+    | Hello の Duration（ms） | 537.8 | 2,145.2 |
+    | 「LLM 講座」を大規模言語モデルとして答えた回数 | 0/2 | 1/1 |
+
+  - Duration の中央値は、ほぼ同じだった。ただし、短い回答ほど差が大きい。Hello は、Nova Lite の約 4 倍の 2.1 秒かかった。Lambda から、AWS の外の Google の API を呼ぶためと考えられる。
+  - Gemini も、出力の上限（`maxOutputTokens` 512）で切れた（finishReason が `MAX_TOKENS`）。上限 512 に対して、出力のトークン数は 508〜515 と数えられた。
+  - 画面からの 1 回目は 8.84 秒かかった。この時間には、コールドスタート（Init 369 ms）、Secrets Manager からのキーの読み出し、515 トークンの生成が入っている。読み出しだけの時間は、ログからは分けられなかった。
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
 
 ### 発展2 の記録
@@ -372,6 +401,7 @@
 | 11 | 最小の要求は成功し、`usageMetadata` が返る | 200。`usageMetadata` が返った（入力 9、出力 37 トークン） | 当たり |
 | 12 | 役割 `assistant` は 400、無いモデルは 404、無効なキーは 401・403 ではなく 400 | 役割 `assistant` は 200。無いモデルは 404。無効なキーは 400（`API_KEY_INVALID`） | 役割は外れ、モデルとキーは当たり |
 | 13 | plan は `1/1/0`、戻すと `0/1/1`。戻すと `Using model:` が Nova Lite になる | `1/1/0`（IAM ポリシーの追加と、Lambda の更新）。戻す側は A1-5 で確かめる | 前半は当たり |
+| 14 | 最初の呼び出しだけ、Secrets Manager の分（100〜300 ms）遅い。中央値は Nova Lite の 0.5〜2 倍 | 中央値は 3,139.0 ms で、Nova Lite（3,062.7 ms）の 1.02 倍。最初の呼び出し（8.84 秒）からは、読み出しの時間を分けられなかった | 後半は当たり。前半は判定できない |
 
 </details>
 

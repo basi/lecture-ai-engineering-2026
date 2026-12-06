@@ -114,3 +114,59 @@ Plan: 1 to add, 1 to change, 0 to destroy.
 Changes to Outputs:
   ~ model_id                   = "us.amazon.nova-lite-v1:0" -> "gemini-3.5-flash-lite"
 ```
+
+## A1-4：apply
+
+```text
+Apply complete! Resources: 1 added, 1 changed, 0 destroyed.
+```
+
+## A1-4：画面（「会話をクリア」のあと、「LLM講座について」）の回答の最初の 1 文
+
+```text
+LLM（大規模言語モデル：Large Language Model）講座は、ChatGPTやClaudeなどの生成AIの基盤となる技術を学び、ビジネスや開発に活かすためのプログラムです。
+```
+
+## A1-4：`python3 ../../lectures/07/ask.py --set basic --sleep 4 2>&1 | mask`
+
+```text
+開始: 2026-12-07 02:19:07 JST
+関数: simplechat-chat
+セット: basic（質問 5 件）× 1 回
+列: 番号 | 質問の先頭 | ExecutedVersion | 状態 | モデル | トークン | stop | Duration | Init | 最大メモリ | 共有ロール | 経過 | 回答の先頭
+#01 | Hello | v=$LATEST | 200 | gemini-3.5-flash-lite | in=2 out=9 | stop=STOP | dur=2145.2ms | init=- | mem=91MB | 共有=なし | 3.90s | Hello! How can I help you today?
+#02 | 桃太郎の話を3行で教えて | v=$LATEST | 200 | gemini-3.5-flash-lite | in=9 out=32 | stop=STOP | dur=3139.0ms | init=- | mem=91MB | 共有=なし | 4.68s | 桃から生まれた桃太郎が、犬・猿・キジを仲間にして鬼ヶ島へ行き、見事に鬼を退治する…
+#03 | Terraform とは… | v=$LATEST | 200 | gemini-3.5-flash-lite | in=7 out=508 | stop=MAX_TOKENS | dur=6596.8ms | init=- | mem=92MB | 共有=なし | 8.33s | **Terraform（テラフォーム）**とは、HashiCorp社が開発した、…
+#04 | AWS Lambda の… | v=$LATEST | 200 | gemini-3.5-flash-lite | in=11 out=508 | stop=MAX_TOKENS | dur=6852.5ms | init=- | mem=92MB | 共有=なし | 8.55s | AWS Lambdaの**コールドスタート（Cold Start）**とは、La…
+#05 | LLM 講座について教え… | v=$LATEST | 200 | gemini-3.5-flash-lite | in=7 out=508 | stop=MAX_TOKENS | dur=2569.5ms | init=- | mem=92MB | 共有=なし | 4.23s | **LLM（大規模言語モデル）講座**についてですね。⏎近年、生成AIの普及に伴…
+
+== まとめ（ExecutedVersion ごと） ==
+v=$LATEST
+  件数 5 / エラー 0 / コールドスタート 0
+  Duration 中央値 3139.0ms（コールドスタートを除く） / 最大 6852.5ms
+  トークン 中央値 入力 7 / 出力 508
+  stop: MAX_TOKENS=3 STOP=2
+  モデル: gemini-3.5-flash-lite
+
+== まとめ（質問ごと） ==
+Hello | 件数 1 | 出力トークン 中央値 9 | stop: STOP=1 | 回答の文字数 中央値 32
+桃太郎の話を3行で教えて | 件数 1 | 出力トークン 中央値 32 | stop: STOP=1 | 回答の文字数 中央値 42
+Terraform とは何ですか？ | 件数 1 | 出力トークン 中央値 508 | stop: MAX_TOKENS=1 | 回答の文字数 中央値 1117
+AWS Lambda のコールドスタートとは何ですか？ | 件数 1 | 出力トークン 中央値 508 | stop: MAX_TOKENS=1 | 回答の文字数 中央値 1053
+LLM 講座について教えて | 件数 1 | 出力トークン 中央値 508 | stop: MAX_TOKENS=1 | 回答の文字数 中央値 1024
+```
+
+## A1-4：Lambda のログ（最初の 6 行。画面からの 1 回目と、ask.py の 1 回目）
+
+```text
+2026-12-06T17:18:27.611000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd Using model: gemini-3.5-flash-lite
+2026-12-06T17:18:36.435000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd Gemini response: {"candidates": [{"content": {"parts": [{"text": "LLM（"}, {"text": "大規模言語モデル：Large Language Model）講座は、ChatGPTやClaudeなどの生成AIの基盤となる技術を学び、ビジネスや開発に活かすためのプログラムです。\n\n近年、AIの急激な普及に伴い、社会人から学生まで非常に人気が高まっています。\n\nLLM講座について、**「学べる内容」「対象者別のおすすめ」「選ぶ際のポイント」**に分けて解説します。\n\n---\n\n### 1. LLM講座で学べる主な内容\n講座のレベル（入門・実践・開発）によって異なりますが、一般的に以下のような内容を学びます。\n\n*   **基礎知識:** LLMの仕組み、歴史、できること・できないこと（ハルシネーションなど）\n*   **プロンプトエンジニアリング:** AIから望む回答を引き出すための指示出しの技術\n*   **APIの活用:** OpenAI（ChatGPT）などのAPIを使った簡単なアプリ連携\n*   **ノーコード・ローコード開発:** プログラミングなしでAIチャットボットを作る方法（DifyやMakeなど）\n*   **RAG（検索拡張生成）:** 社内文書やPDFをLLMに読み込ませて回答させる最新技術\n*   **Fine-tuning（ファインチューニング）:** LLMに特定のデータを与えてカスタマイズする技術\n*   **AI倫理・セキュリティ:** 著作権、情報漏洩リスク、プロンプトインジェクション対策\n\n---\n\n### 2. 対象者別：どんな講座を選ぶべきか？\n\n#### ① ビジネスパーソン・非エンジニア向け\n*   **目的:** 業務効率化、プロンプトのスキルアップ、AIツールの活用\n*   **内容:** ChatGPTの基本的な使い方、議事録作成、資料作成、ノーコードでの業務自動化\n*   **おすすめツール:** ChatGPT, Copilot, Dify\n\n#### ② プログラマー・エンジニア向け\n*   **目的:** LLMを使ったアプリケーション開発、RAGやエージェントシステムの構築\n*   **内容:** Pythonの基礎、LangChain/LlamaIndexなどのフレームワーク、API連携、ベクトルデータベース\n*   **おすすめ言語:** Python\n\n#### ③ 経営者・マネージャー向け\n*   **目的:** AI導入の戦略立案、ROI（投資対効果）の評価、リスク管理\n*   **内容:** AIプロジェクトのマネジメント、セキュリティとガバナンス、ユ"}], "role": "model"}, "finishReason": "MAX_TOKENS", "index": 0}], "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 515, "totalTokenCount": 520, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 5}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "5pgVa_61Dt7i0_gP_YaZyQo"}
+2026-12-06T17:18:36.455000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd REPORT RequestId: c3466e1b-f19e-4a18-8f12-07a796b39c61       Duration: 8843.53 ms       Billed Duration: 9213 ms        Memory Size: 128 MB     Max Memory Used: 91 MB     Init Duration: 369.03 ms
+2026-12-06T17:19:09.029000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd Using model: gemini-3.5-flash-lite
+2026-12-06T17:19:11.162000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd Gemini response: {"candidates": [{"content": {"parts": [{"text": "Hello! How can I help you today?"}], "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 2, "candidatesTokenCount": 9, "totalTokenCount": 11, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 2}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "DZkVa4CuB9fNytMPsYPiuA0"}
+2026-12-06T17:19:11.175000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd REPORT RequestId: 5c30e878-c3d4-45c9-a6a2-2c26860bdab8       Duration: 2145.16 ms       Billed Duration: 2146 ms        Memory Size: 128 MB     Max Memory Used: 91 MB
+```
+
+- 画面からの 1 回目の回答は、`parts` が 2 つ（`"LLM（"` と残り）に分かれていた。コードは text の parts をすべて連結するので、画面には全文が出た。`parts[0].text` だけを読むと、「LLM（」しか出ない。
+- 画面からの 1 回目：`maxOutputTokens` は 512 だが、`candidatesTokenCount` は 515 と数えられた（finishReason は `MAX_TOKENS`）。ask.py の 3 回は 508。
+- 画面からの 1 回目の Billed Duration（9213 ms）は、Duration（8843.53 ms）と Init Duration（369.03 ms）の和を切り上げた値。
