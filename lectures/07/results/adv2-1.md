@@ -340,3 +340,48 @@ v=1
 ```
 
 - 切り戻した直後の 1 回目は、コールドスタートだった（最大 2,488.8 ms）。版 2 に切り替えていた間に、版 1 の実行環境が片付けられていたと考えられる。
+
+## A2-1-7：Terraform を通さずに、CLI でエイリアスを版 2 に向ける
+
+```text
+$ time aws lambda update-alias --function-name simplechat-chat --name live --function-version 2 --query FunctionVersion --output text 2>&1 | mask
+2
+
+real    0m1.643s
+user    0m0.667s
+sys     0m0.201s
+```
+
+そのあとの plan（`terraform show -no-color day7.tfplan | mask`）。plan の画面の表示（読み込みの行）は、アカウント ID とメールアドレスが出るので、残さない。
+
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_lambda_alias.live will be updated in-place
+  ~ resource "aws_lambda_alias" "live" {
+      ~ function_version = "2" -> "1"
+        id               = "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:simplechat-chat:live"
+        name             = "live"
+        # (5 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+実物をコードにそろえる apply をしたあと、エイリアス `live` を 3 回（まとめ）。apply の行は、受け取っていない。
+
+```text
+== まとめ（ExecutedVersion ごと） ==
+v=1
+  件数 3 / エラー 0 / コールドスタート 0
+  Duration 中央値 570.4ms（コールドスタートを除く） / 最大 1255.9ms
+  トークン 中央値 入力 1 / 出力 50
+  stop: end_turn=3
+  モデル: us.amazon.nova-lite-v1:0
+```
+
+画面で「会話をクリア」のあとに 1 問聞いて、回答が返った（ユーザーの報告）。API Gateway からエイリアス経由で呼べている。
