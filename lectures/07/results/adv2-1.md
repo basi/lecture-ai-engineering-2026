@@ -80,3 +80,80 @@ Changes to Outputs:
 - 置き換えは 2 つで、problem.md のとおり。
   - `aws_lambda_permission.api_gateway`：`qualifier` を足したため、先に消してから作る（`-/+`）。
   - `aws_api_gateway_deployment.chatbot`：`triggers` に入っている連携先の `uri` が変わるため、先に作ってから消す（`+/-`）。
+
+## A2-1-2：apply と、最初の版
+
+```text
+Apply complete! Resources: 3 added, 3 changed, 2 destroyed.
+$ terraform output chat_lambda_latest_version
+"1"
+```
+
+エイリアス経由の確認（`python3 ../../lectures/07/ask.py --qualifier live --set hello 2>&1 | mask`）：
+
+```text
+開始: 2026-12-07 02:33:44 JST
+関数: simplechat-chat:live
+セット: hello（質問 1 件）× 1 回
+列: 番号 | 質問の先頭 | ExecutedVersion | 状態 | モデル | トークン | stop | Duration | Init | 最大メモリ | 共有ロール | 経過 | 回答の先頭
+#01 | Hello | v=1 | 200 | us.amazon.nova-lite-v1:0 | in=1 out=50 | stop=end_turn | dur=576.2ms | init=- | mem=90MB | 共有=なし | 2.53s | Hello! How can I assist you today? If yo…
+
+== まとめ（ExecutedVersion ごと） ==
+v=1
+  件数 1 / エラー 0 / コールドスタート 0
+  Duration 中央値 576.2ms（コールドスタートを除く） / 最大 576.2ms
+  トークン 中央値 入力 1 / 出力 50
+  stop: end_turn=1
+  モデル: us.amazon.nova-lite-v1:0
+
+== まとめ（質問ごと） ==
+Hello | 件数 1 | 出力トークン 中央値 50 | stop: end_turn=1 | 回答の文字数 中央値 207
+```
+
+## A2-1-3：Green（model_id を Nova Micro に）を作り、10% だけ流す plan
+
+`terraform.tfvars` は、`model_id = "us.amazon.nova-micro-v1:0"`、`stable_version = "1"`、`canary_weight  = 0.1`。
+
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_lambda_alias.live will be updated in-place
+  ~ resource "aws_lambda_alias" "live" {
+        id               = "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:simplechat-chat:live"
+        name             = "live"
+        # (6 unchanged attributes hidden)
+
+      + routing_config {
+          + additional_version_weights = (known after apply)
+        }
+    }
+
+  # aws_lambda_function.chat will be updated in-place
+  ~ resource "aws_lambda_function" "chat" {
+        id                             = "simplechat-chat"
+      ~ qualified_arn                  = "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:simplechat-chat:1" -> (known after apply)
+      ~ qualified_invoke_arn           = "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:simplechat-chat:1/invocations" -> (known after apply)
+        tags                           = {}
+      ~ version                        = "1" -> (known after apply)
+        # (29 unchanged attributes hidden)
+
+      ~ environment {
+          ~ variables = {
+              ~ "MODEL_ID"                = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
+                # (1 unchanged element hidden)
+            }
+        }
+
+        # (3 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ chat_lambda_latest_version = "1" -> (known after apply)
+  ~ model_id                   = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
+```

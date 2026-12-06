@@ -328,12 +328,17 @@
   - Green が 3 件未満のときは、30 回を追加する（2 回まで）。それでも 3 件未満なら、判断できないので切り替えない。
   - エラーが ThrottlingException（429）だけのときは、版と関係なく起きうるので、30 回を 1 回だけ測り直す。それでも出たら、判断を保留して止める。
   - 1 つでも満たさなければ、切り戻す。
-- 2-1 Green の変更：
+- 2-1 Green の変更：`terraform.tfvars` の `model_id` を、`us.amazon.nova-lite-v1:0` から `us.amazon.nova-micro-v1:0` に変えた（1 か所）。
+  - 同じ `terraform.tfvars` に、`stable_version = "1"`（Blue は版 1）と `canary_weight = 0.1`（Green に 10%）を足した。
+  - エイリアス化の apply（`3 added, 3 changed, 2 destroyed`）で、最初の版は `"1"` になった。エイリアス経由の呼び出しは、版 1（Nova Lite）で答えた。
 - 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
   - エイリアス化：`Plan: 3 to add, 3 to change, 2 to destroy.`（[results/adv2-1.md](results/adv2-1.md)）
     - add：エイリアス `live` の作成。ほかの 2 つは、置き換えで作り直すもの。
     - change：API の連携先（`uri`）がエイリアスになる。ステージの `deployment_id` が変わる。Lambda の `publish` が `true` になる。
     - destroy と置き換え：Lambda を呼ぶ許可（`qualifier = "live"` を足したため。先に消してから作る `-/+`）。API のデプロイ（`triggers` の `uri` が変わるため。先に作ってから消す `+/-`）。
+  - カナリア（Green を作り、10% 流す）：`Plan: 0 to add, 2 to change, 0 to destroy.`
+    - Lambda：`MODEL_ID` が Nova Micro になり、新しい版ができる（`version` は apply のあとに決まる）。
+    - エイリアス：`routing_config` が足される。振り分ける先の版の番号も、apply のあとに決まる。主に流す版（`function_version`）は `"1"` のまま。
 - 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
 - 2-1 切り替えたか、切り戻したか、その理由：
 - 2-1 切り戻しにかかった時間：
