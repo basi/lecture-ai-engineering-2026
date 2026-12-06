@@ -61,7 +61,7 @@
 ```
 
 - STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
+- STEP 4 の `cloudfront_distribution_id`：`E3VTPCQFEBGW2M`
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
   - トークンの無い要求は、API Gateway の Cognito の認証で止まった。Lambda は呼ばれないので、Lambda のログにも出ない。
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
@@ -100,7 +100,7 @@
   - 基礎の 4 つ（動作・公開範囲・構成・月額試算）を記録した。材料は、STEP 3 の plan、STEP 5 のログ、Terraform のコード。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
   - **動作**：2026-12-07 0:37（日本時間）に、画面から質問を 1 つ送った。ログで確かめたことは次のとおり。
-    - 使ったモデル：`us.amazon.nova-lite-v1:0`
+    - 使ったモデル：`us.amazon.nova-lite-v1:0`。自分のアカウントの Bedrock で答えた。共有の Bedrock には切り替わっていない（直近 12 時間のログに、`Switching` と `cannot use Bedrock` の行が無い）。
     - トークン数：入力 6、出力 512。出力は上限（`maxTokens` の 512）に達して止まった（stopReason は max_tokens）。
     - 実行時間：Duration は 4,583.77 ms。このうち、Bedrock の応答を待った時間は約 2.8 秒だった。
     - 起動の時間：初回の起動（コールドスタート）で、Init Duration の 332.79 ms が加わった。課金される時間（Billed Duration）は 4,917 ms。

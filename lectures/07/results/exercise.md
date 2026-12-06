@@ -135,6 +135,16 @@ Plan: 36 to add, 0 to change, 0 to destroy.
 
 answer.md の演習の欄に、そのまま貼った（36 行）。
 
+## STEP 4：`terraform output -raw cloudfront_distribution_id`
+
+```text
+E3VTPCQFEBGW2M
+```
+
+## STEP 5：共有の Bedrock に切り替わったか
+
+`aws logs tail /aws/lambda/simplechat-chat --since 12h --filter-pattern '?Switching ?"cannot use Bedrock"'` は、何も表示しなかった（2026-12-07）。自分のアカウントの Bedrock で答えている。
+
 ## STEP 5：ログイン前の API（`curl -si … | head -1`）
 
 ```text
