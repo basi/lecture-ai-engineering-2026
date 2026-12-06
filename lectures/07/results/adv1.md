@@ -170,3 +170,75 @@ LLM 講座について教えて | 件数 1 | 出力トークン 中央値 508 | 
 - 画面からの 1 回目の回答は、`parts` が 2 つ（`"LLM（"` と残り）に分かれていた。コードは text の parts をすべて連結するので、画面には全文が出た。`parts[0].text` だけを読むと、「LLM（」しか出ない。
 - 画面からの 1 回目：`maxOutputTokens` は 512 だが、`candidatesTokenCount` は 515 と数えられた（finishReason は `MAX_TOKENS`）。ask.py の 3 回は 508。
 - 画面からの 1 回目の Billed Duration（9213 ms）は、Duration（8843.53 ms）と Init Duration（369.03 ms）の和を切り上げた値。
+
+## A1-5：戻したときの plan（`git restore` と model_id を戻したあと）
+
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+  - destroy
+
+Terraform will perform the following actions:
+
+  # aws_iam_role_policy.chat_lambda_gemini_secret will be destroyed
+  # (because aws_iam_role_policy.chat_lambda_gemini_secret is not in configuration)
+  - resource "aws_iam_role_policy" "chat_lambda_gemini_secret" {
+      - id          = "simplechat-chat-lambda-role:gemini-secret-read" -> null
+      - name        = "gemini-secret-read" -> null
+      - policy      = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action   = "secretsmanager:GetSecretValue"
+                      - Effect   = "Allow"
+                      - Resource = "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:simplechat/gemini-api-key-mkOYQ1"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - role        = "simplechat-chat-lambda-role" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # aws_lambda_function.chat will be updated in-place
+  ~ resource "aws_lambda_function" "chat" {
+        id                             = "simplechat-chat"
+      ~ last_modified                  = "2026-12-06T17:17:25.000+0000" -> (known after apply)
+      ~ source_code_hash               = "lq+lfauR0IT61Zco1qGWo2wVtg3vKuhJsWJMQBjNNzM=" -> "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+        tags                           = {}
+        # (30 unchanged attributes hidden)
+
+      ~ environment {
+          ~ variables = {
+              - "GEMINI_SECRET_ARN"       = "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:simplechat/gemini-api-key-mkOYQ1" -> null
+              ~ "MODEL_ID"                = "gemini-3.5-flash-lite" -> "us.amazon.nova-lite-v1:0"
+                # (1 unchanged element hidden)
+            }
+        }
+
+        # (3 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 1 to change, 1 to destroy.
+
+Changes to Outputs:
+  ~ model_id                   = "gemini-3.5-flash-lite" -> "us.amazon.nova-lite-v1:0"
+```
+
+## A1-5：apply と、戻ったことの確認
+
+```text
+Apply complete! Resources: 0 added, 1 changed, 1 destroyed.
+```
+
+画面から 1 問聞いて、回答が返った（ユーザーの報告）。そのあとのログ（`--filter-pattern '"Using model"' | tail -n 2`）：
+
+```text
+2026-12-06T17:19:51.864000+00:00 2026/12/06/[$LATEST]59ffeda8a85948119feaa4576fe09fbd Using model: gemini-3.5-flash-lite
+2026-12-06T17:25:02.089000+00:00 2026/12/06/[$LATEST]d75b4d48ba794c369e60ca8dbda99904 Using model: us.amazon.nova-lite-v1:0
+```
+
+- 戻したあとの呼び出しは、別のログストリーム（`d75b…`）に出た。コードが変わって、新しい実行環境で動いたため。
+- シークレット `simplechat/gemini-api-key` は残してある（片付けで消す）。

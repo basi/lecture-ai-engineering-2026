@@ -300,6 +300,18 @@
   - Gemini も、出力の上限（`maxOutputTokens` 512）で切れた（finishReason が `MAX_TOKENS`）。上限 512 に対して、出力のトークン数は 508〜515 と数えられた。
   - 画面からの 1 回目は 8.84 秒かかった。この時間には、コールドスタート（Init 369 ms）、Secrets Manager からのキーの読み出し、515 トークンの生成が入っている。読み出しだけの時間は、ログからは分けられなかった。
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+  - 戻し方：リポジトリのルートで `git restore simplechat/lambda/index.py simplechat/terraform/lambda.tf` を実行した。`terraform.tfvars` の `model_id` も `"us.amazon.nova-lite-v1:0"` に書き直した。
+  - plan の最後の行：`Plan: 0 to add, 1 to change, 1 to destroy.`
+    - destroy は、IAM ポリシー `gemini-secret-read`（`because … is not in configuration`）。
+    - change は Lambda。`source_code_hash` が `97za2F2…`（元の値）に戻り、`GEMINI_SECRET_ARN` が消え、`MODEL_ID` が `us.amazon.nova-lite-v1:0` に戻った。
+  - apply は `Apply complete! Resources: 0 added, 1 changed, 1 destroyed.`。画面から質問して、回答が返った。
+  - ログの `Using model:` の行：
+
+    ```text
+    2026-12-06T17:25:02.089000+00:00 2026/12/06/[$LATEST]d75b4d48ba794c369e60ca8dbda99904 Using model: us.amazon.nova-lite-v1:0
+    ```
+
+  - シークレット `simplechat/gemini-api-key` は残してある。片付けのときに消す。
 
 ### 発展2 の記録
 
@@ -400,7 +412,7 @@
 | 10 | 入力トークンは 30〜80 増える。戻すと `0/1/0` で、回答の長さが元に戻る | 5 問とも 59 増えた。戻すと `0/1/0` で、画面の回答も長文に戻った | 当たり |
 | 11 | 最小の要求は成功し、`usageMetadata` が返る | 200。`usageMetadata` が返った（入力 9、出力 37 トークン） | 当たり |
 | 12 | 役割 `assistant` は 400、無いモデルは 404、無効なキーは 401・403 ではなく 400 | 役割 `assistant` は 200。無いモデルは 404。無効なキーは 400（`API_KEY_INVALID`） | 役割は外れ、モデルとキーは当たり |
-| 13 | plan は `1/1/0`、戻すと `0/1/1`。戻すと `Using model:` が Nova Lite になる | `1/1/0`（IAM ポリシーの追加と、Lambda の更新）。戻す側は A1-5 で確かめる | 前半は当たり |
+| 13 | plan は `1/1/0`、戻すと `0/1/1`。戻すと `Using model:` が Nova Lite になる | `1/1/0`。戻すと `0/1/1` で、`Using model: us.amazon.nova-lite-v1:0` になった | 当たり |
 | 14 | 最初の呼び出しだけ、Secrets Manager の分（100〜300 ms）遅い。中央値は Nova Lite の 0.5〜2 倍 | 中央値は 3,139.0 ms で、Nova Lite（3,062.7 ms）の 1.02 倍。最初の呼び出し（8.84 秒）からは、読み出しの時間を分けられなかった | 後半は当たり。前半は判定できない |
 
 </details>
