@@ -241,3 +241,84 @@ v=2
   stop: end_turn=4 max_tokens=1
   モデル: us.amazon.nova-micro-v1:0
 ```
+
+## A2-1-5：全体を切り替える（`stable_version = "2"`、`canary_weight = 0`）
+
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_lambda_alias.live will be updated in-place
+  ~ resource "aws_lambda_alias" "live" {
+      ~ function_version = "1" -> "2"
+        id               = "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:simplechat-chat:live"
+        name             = "live"
+        # (5 unchanged attributes hidden)
+
+      - routing_config {
+          - additional_version_weights = {
+              - "2" = 0.1
+            } -> null
+        }
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+```
+
+切り替えたあと、エイリアス `live` を 10 回（`ask.py --qualifier live --set hello --repeat 10` のまとめ）：
+
+```text
+== まとめ（ExecutedVersion ごと） ==
+v=2
+  件数 10 / エラー 0 / コールドスタート 0
+  Duration 中央値 431.3ms（コールドスタートを除く） / 最大 565.8ms
+  トークン 中央値 入力 1 / 出力 32
+  stop: end_turn=10
+  モデル: us.amazon.nova-micro-v1:0
+```
+
+## A2-1-6：切り戻す（`stable_version = "1"`）
+
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_lambda_alias.live will be updated in-place
+  ~ resource "aws_lambda_alias" "live" {
+      ~ function_version = "2" -> "1"
+        id               = "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:simplechat-chat:live"
+        name             = "live"
+        # (5 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+$ time terraform apply day7.tfplan 2>&1 | tee /tmp/apply.log | grep -E '^(Apply complete|Error)'
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+real    0m12.486s
+user    0m4.178s
+sys     0m0.788s
+```
+
+切り戻したあと、エイリアス `live` を 10 回（まとめ）。そのあとの `date +%T` は `17:48:12`（Codespaces の時刻。UTC）：
+
+```text
+== まとめ（ExecutedVersion ごと） ==
+v=1
+  件数 10 / エラー 0 / コールドスタート 1
+  Duration 中央値 477.4ms（コールドスタートを除く） / 最大 2488.8ms
+  トークン 中央値 入力 1 / 出力 51
+  stop: end_turn=10
+  モデル: us.amazon.nova-lite-v1:0
+```
+
+- 切り戻した直後の 1 回目は、コールドスタートだった（最大 2,488.8 ms）。版 2 に切り替えていた間に、版 1 の実行環境が片付けられていたと考えられる。
