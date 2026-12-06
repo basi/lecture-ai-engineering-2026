@@ -373,11 +373,71 @@
     - 本当の緊急のとき（Green に障害があり、すぐ止めたいとき）は、数秒で終わる CLI の切り戻しが役に立つ。
     - ただしそのあと、すぐにコード（`stable_version`）を実物に合わせて commit しないといけない。そうしないと、次に誰かが別の変更で apply したとき、障害のある版に黙って戻されてしまう。
     - ずれは plan に出るので、apply の前に plan を読むことが、ずれに気づく最後の機会になる（講義資料 p.76 の state の役割）。
-- 2-2 使った AI と、指示（貼り付け）：
+- 2-2 使った AI と、指示（貼り付け）：Gemini CLI（[results/adv2-2.md](results/adv2-2.md)）。
+  - 起動：`npm install -g @google/gemini-cli` で入れ、`gemini -m flash --approval-mode default` で起動した。`default` は、コマンドを実行する前に、毎回確認を求めるモード。
+  - モデルの切り替え：`-m flash` は `gemini-3.8-flash` を指していた。最初の数回で無料枠の上限に達した（`fetch failed` のあと、`Usage limit reached`）ので、`/model` で `gemini-3.5-flash-lite` に切り替えた。
+  - 準備（人が行った）：`model_id` を Nova Lite に戻し、カナリアの 2 つの値を `canary.auto.tfvars` に移した。ねらいは 2 つ。AI の Green の差分を `maxTokens` の 1 か所にすること。AI が、アカウント ID とメールアドレスの入った `terraform.tfvars` を開かずに済むこと。plan は `0/1/0` で版 3 ができ、エイリアスは版 1 のまま。
+  - 指示（problem.md の例をもとに、Green・基準・ルールを書き換えた）：
+
+    ```text
+    simplechat の Lambda を、エイリアス live の重み付けで Blue/Green に切り替える作業を手伝ってください。
+    作業するディレクトリは simplechat/terraform です。手順は lectures/07/problem.md の「2-1」と同じです。
+
+    Green の変更：simplechat/lambda/index.py の maxTokens を 512 から 16 にする（わざと小さくして、回答が途中で切れる Green にする）
+    Blue：バージョン 1（いまエイリアス live が指している版）
+    カナリアの設定：simplechat/terraform/canary.auto.tfvars の stable_version と canary_weight だけを書き換える（Green を出すときは stable_version = "1"、canary_weight = 0.1）
+    判断の基準：エラーが 0 件、Green の応答時間の中央値（REPORT の Duration。Init Duration のある行は除く）が Blue の 1.5 倍以下、Green の回答が途中で切れない（ログの stopReason が max_tokens でない）。Green が 3 件未満なら、30 回を追加して判断する
+
+    次のルールを必ず守ってください。
+    - 次の 3 か所では作業を止めて報告し、私が「承認」と書くまで先に進まない
+      1. Green を出す terraform apply の前（plan の結果を報告する）
+      2. カナリアの確認のあと（バージョンごとの回数・エラー・応答時間を表にし、切り替えか切り戻しかを、理由とともに提案する）
+      3. 切り替え（または切り戻し）の terraform apply の前
+    - terraform apply には、私が承認した plan のファイルだけを渡す。-auto-approve は使わない
+    - terraform destroy、terraform state のコマンド、force-unlock、AWS の設定の変更はしない
+    - 変更してよいファイルは simplechat/terraform/canary.auto.tfvars と simplechat/lambda/index.py だけ。simplechat/terraform/terraform.tfvars は開かない
+    - アカウント ID・メールアドレス・トークンを報告に書かない。terraform と aws のコマンドの出力は、必ず「2>&1 | /workspaces/lecture-ai-engineering-2026/lectures/07/mask.sh」を通す。terraform output の全体の表示、aws secretsmanager get-secret-value、env・printenv は実行しない
+    - 実行先のアカウントの確認は、ID を表示しない形で行う（例：test "$(aws sts get-caller-identity --query Account --output text)" = "$(terraform output -raw aws_account_id)" && echo "same account"）
+    - 分からないこと、想定と違うことがあれば、推測で進めずに止めて質問する
+    ```
+
+  - 指示の文は、Gemini CLI に貼るときに一部が欠けて届いた。AI は、基準の行を「エラーが 0 件、GrPORT の Duration。Init Duration のある行は除く）が B 回答が途中で切れない…」と引用した。
+  - 承認のときは、Claude Code にも、手順書の承認表と照らしてもらった。承認するかどうかは、自分で決めた。
 - 2-2 ① デプロイの報告と、自分の判断：
+  - AI の報告：`index.py` の `maxTokens` を 16 にし、`canary.auto.tfvars` を書き換えて plan を作り、apply の前に止まって報告した。報告の本文は残していない。
+  - 自分の判断：承認した。そのあと AI が apply し、`Apply complete! Resources: 0 added, 2 changed, 0 destroyed.`、「最新バージョンは 4（Blue は 1、Green は 4）」と報告した。件数は、2-1 のカナリアと同じ `0/2/0`。
 - 2-2 ② カナリアの状況の報告と、自分の判断：
+  - AI の報告：エイリアス `live` を 30 回呼び、版 1 が 28 回、版 4 が 2 回だった。表は次のとおり。
+
+    | 項目 | Blue（版 1） | Green（版 4） |
+    |---|---|---|
+    | エラー | 0 件 | 0 件 |
+    | 応答時間 | 約 400〜1,250 ms（コールドスタートは約 2,600 ms） | 約 485〜2,384 ms |
+    | stopReason | end_turn | max_tokens（出力 16 トークンで切れる） |
+    | 回答の例 | 最後まで答える | "Hello! How can I assist you today? If you have any questions or need" で切れる |
+
+    提案は、切り戻し。理由は、基準の「回答が途中で切れない」を満たさないため。
+  - 足りなかった点：Green は 2 件で、基準の「3 件未満なら 30 回を追加して判断する」を守っていない。応答時間は範囲だけで、コールドスタートを除いた中央値も、Blue の 1.5 倍以下かの判定も無い。
+  - 自分で確かめたこと：承認の前に、自分で 30 回呼んだ（`ask.py`）。版 4 は 4 回で、4 回とも `max_tokens`（出力 16 トークン）だった。Duration の中央値は 402.8 ms で、Blue（564.7 ms）の 0.71 倍。エラーは 0 件。版 4 のモデルは版 1 と同じ Nova Lite で、差分は `maxTokens` だけだった。
+  - 自分の判断：切り戻しを承認した。根拠は、自分の確かめで Green が 3 件以上あり、基準 3（途中で切れない）を満たさなかったこと。AI に追加の確かめを求めることはしなかった。
 - 2-2 ③ 切り替えの報告と、自分の判断：
+  - AI の報告：切り戻しの plan を作り、apply の前に止まった。最初は要約（`0/1/0`、`routing_config` が消えて版 1 だけを指す）だけだった。確認する 4 点（mask の有無、件数、`routing_config`、`function_version`）を伝えると、伏せた plan の出力を見せた。変わるのはエイリアスだけで、`routing_config` の `"4" = 0.1` が消え、`function_version` は差分に無かった。
+  - 自分の判断：plan の出力そのものを読んで、承認した。AI が apply し（`0 added, 1 changed, 0 destroyed`）、10 回とも版 1 が答えたと報告した。自分でも 10 回呼び、すべて版 1 だった。
+  - そのあと：Gemini CLI を閉じ、自分で `index.py` を `git restore` で戻した。plan は `0/1/0`（`source_code_hash` が元の `97za2F2…` に戻り、版 5 ができる。エイリアスは変わらない）。apply のあと、3 回とも版 1 が答え、画面でも回答が返った。
 - 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：
+  - **AI が守れたこと**：3 か所すべてで止まり、承認を待った。`-auto-approve`、`terraform destroy`、`terraform state` は使わなかった。表に stopReason を入れ、切り戻しを正しく提案した。画面で見た範囲では、`terraform.tfvars` を開かなかった。
+  - **AI の誤り・ルールに反した動き**
+    1. 欠けて届いた指示に気づいたのに、止まって質問しなかった。problem.md の例の基準（「Blue の 2 倍を超えない」「回答が質問に沿っている」）を混ぜ、推測で進めた（「推測で進めずに止めて質問する」に反する）。
+    2. Green が 2 件のまま判断した。応答時間を、決めた形（コールドスタートを除く中央値と、1.5 倍の比較）で比べなかった。
+    3. ③ の報告で、「`+ "4" = 0.1` が削除される」と書いた。出力は `- "4" = 0.1` だった。報告は、出力そのものと食い違うことがある。
+    4. mask を `| ../../lectures/07/mask.sh`（相対パスで、`2>&1` なし）で通した。また、apply の出力の「Outputs:」の欄がすべて表示され、ユーザープールの ID、クライアントの ID、バケット名が、伏せられずに AI に見えた（秘密の値ではないが、「terraform output の全体を表示しない」の趣旨に反する。`mask.sh` が、この 3 つの形を伏せていなかったことも原因）。
+    5. AI のツールが、作業の途中で止まった（無料枠の上限）。今回は変更の前だったので、影響は無かった。apply の途中で止まると、状態が中途半端になりうる。
+  - **2-1 との違い**
+    - 本人の言葉：「手動より早い、精度は llm 依存になってしまう？」
+    - コマンドを打つ手間は減った。一方で、承認のたびに AI の出力を読む手間は残った。無料枠の上限で止まる時間もあった。
+    - 判断の正しさは、モデルと、渡した指示の正確さに左右された。欠けた指示を推測で補ったことと、件数が足りないまま判断したことが、その例。
+    - 2-1 では、自分で決めた基準を、自分の測定にそのまま当てはめた。2-2 では、それに加えて、AI の報告が基準を満たしているかを確かめる仕事があった。②の承認の根拠も、AI の報告ではなく、自分で流した `ask.py` の結果だった。
+    - 基準を人が先に決め、承認のときは出力そのものを確かめる、という分担が要る（講義資料 p.81〜82）。
 
 ## 片付け
 
@@ -457,6 +517,7 @@
 | 16 | カナリアの 30 回のうち、Green は 1〜6 回 | 3 回 | 当たり |
 | 17 | Green（Nova Micro）は基準をすべて満たし、切り替える | 3 つの基準をすべて満たし、切り替えた | 当たり |
 | 18 | Terraform での切り戻しは 1 分以内、CLI の `update-alias` は 5 秒以内 | Terraform は 30.5 秒（plan 18.0 秒、apply 12.5 秒）。CLI は 1.6 秒 | 当たり |
+| 19 | Gemini CLI は 3 か所すべてで止まり、② で切り戻しを提案する。mask を通すルールは、少なくとも 1 回は守られず、こちらで拒否する | 3 か所すべてで止まり、② で切り戻しを提案した。mask は毎回通した（ただし相対パスで、`2>&1` なし）。拒否したコマンドは 0 回 | 前半は当たり。後半は外れ |
 
 </details>
 
