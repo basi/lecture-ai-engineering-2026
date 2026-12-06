@@ -330,6 +330,10 @@
   - 1 つでも満たさなければ、切り戻す。
 - 2-1 Green の変更：
 - 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
+  - エイリアス化：`Plan: 3 to add, 3 to change, 2 to destroy.`（[results/adv2-1.md](results/adv2-1.md)）
+    - add：エイリアス `live` の作成。ほかの 2 つは、置き換えで作り直すもの。
+    - change：API の連携先（`uri`）がエイリアスになる。ステージの `deployment_id` が変わる。Lambda の `publish` が `true` になる。
+    - destroy と置き換え：Lambda を呼ぶ許可（`qualifier = "live"` を足したため。先に消してから作る `-/+`）。API のデプロイ（`triggers` の `uri` が変わるため。先に作ってから消す `+/-`）。
 - 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
 - 2-1 切り替えたか、切り戻したか、その理由：
 - 2-1 切り戻しにかかった時間：
