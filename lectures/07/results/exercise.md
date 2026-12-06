@@ -135,6 +135,12 @@ Plan: 36 to add, 0 to change, 0 to destroy.
 
 answer.md の演習の欄に、そのまま貼った（36 行）。
 
+## STEP 5：ログイン前の API（`curl -si … | head -1`）
+
+```text
+HTTP/2 401
+```
+
 ## STEP 5：Lambda のログ（problem.md の STEP 5 の手順 7 のコマンド）
 
 ```text

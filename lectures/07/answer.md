@@ -62,7 +62,8 @@
 
 - STEP 4 の apply の最後の行：
 - STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
+  - トークンの無い要求は、API Gateway の Cognito の認証で止まった。Lambda は呼ばれないので、Lambda のログにも出ない。
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
