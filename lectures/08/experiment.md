@@ -429,7 +429,7 @@ git status --short
 | `runs.py export` が「記録がありません」と出す | リポジトリの一番上で流したか、ゲートを `--no-record` なしで流したか確かめる |
 | push が rejected | `git pull --no-rebase` の後に、もう一度 `git push` |
 | PR に実行が 1 分たっても出ない | Settings → Actions → General の Actions permissions が「Allow all actions and reusable workflows」か確かめる。`lec08-gate-test` で `git commit --allow-empty -m "Re-run the gate (gate test)"` と `git push` を流す |
-| ルールセットの Add checks に `gate` が出ない | ✗ の実行が終わってから開き直す（最近走ったチェックだけが候補に出る） |
+| ルールセットの Add checks に `gate` が出ない | 必須にできるのは、7 日以内に成功したチェック。4-3 の ✓ の実行があるかを Claude に確かめてもらう。候補に出なくても、名前の欄に `gate` と入力すれば足せる |
 | コマンドを打っても反応しない | MLflow のサーバーのターミナルで打っている。パネル右側の一覧で、元のターミナルに切り替える |
 
 ## 進み具合
