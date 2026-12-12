@@ -3,6 +3,7 @@
 使い方（リポジトリの一番上で）:
     uv run --with mlflow==3.18.0 python lectures/08/runs.py export   # .cache/mlflow → lectures/08/results/runs.json
     python lectures/08/runs.py table                                 # runs.json → Markdown の表（講師のベースラインの行つき）
+    python lectures/08/runs.py recheck                               # 保存した回答に、今のゲートの「出典のページ」のルールをかけ直す
 
 export は、MLflow に記録した run を古い順に読み、条件（params）・結果（metrics）・回答ごとの結果（rounds）を runs.json に書く。
 書いたあと、table と同じ表も表示する。MLflow が要るのは export だけで、table は標準ライブラリだけで動く。
@@ -13,12 +14,13 @@ import argparse
 import json
 import statistics
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))  # あとで `from app import gate` を使えるようにする（今は使っていない）
+    sys.path.insert(0, str(ROOT))  # recheck で `from app.gate import …` を使うため
 
 RUNS_JSON = ROOT / "lectures/08/results/runs.json"
 BASELINE = ROOT / "data/eval/lec08_baseline.json"
@@ -29,6 +31,7 @@ EXPERIMENT = "lec08-gate"
 DASH = "—"
 COLUMNS = ["run", "時刻（UTC）", "モデル", "model_version", "tools_sha", "判定", "合格", "出典", "応答/問", "検索/問",
            "入力トークン/問", "出力トークン/問", "時間 平均/中央値/最大（秒）", "費用/問（USD）"]
+RECHECK_COLUMNS = ["run", "回答", "出典のある回答", "出典のページ ✓", "保存した判定との食い違い"]
 
 
 # ---------------------------------------------------------------- 書き出し（export）
@@ -203,6 +206,57 @@ def table(runs_json: Path = RUNS_JSON) -> str:
     return "\n".join("| " + " | ".join(cell(value) for value in line) + " |" for line in lines)
 
 
+# ---------------------------------------------------------------- かけ直し（recheck）
+def format_pages(pages) -> str:
+    """(回, ページ) の集まりを `第2回 p.51・p.52、第3回 p.12` の形にする。空なら「なし」。"""
+    by_lecture: dict[int, list[str]] = {}
+    for lecture, page in sorted(pages):
+        by_lecture.setdefault(lecture, []).append(f"p.{page}")
+    return "、".join(f"第{lecture}回 {'・'.join(labels)}" for lecture, labels in by_lecture.items()) or "なし"
+
+
+def recheck(runs_json: Path = RUNS_JSON) -> str:
+    """保存した回答に、今のゲートの「出典のページ」のルールをかけ直し、Markdown で返す。runs.json が無ければ FileNotFoundError。
+
+    run ごとに、回答の数・出典のある回答の数・新しいルールで合格の数・保存した判定との食い違いの数を数える。
+    食い違いは、次のどちらかに当てはまる回答の数。
+      (a) 今の CITATION で出典の有無をかけ直すと、保存した checks["citation"] と違う
+      (b) 保存した checks に cited_pages_retrieved があり、それがかけ直した結果と違う
+    表のあとに、検索していないページを出典にした回答を 1 件ずつ並べる。rounds の無い run は飛ばす。
+    """
+    from app.gate import CITATION, cited_pages
+
+    def row(label, count: Counter) -> list:
+        return [label, count["answers"], count["cited"], f"{count['passed']}/{count['answers']}", count["differs"]]
+
+    data = json.loads(runs_json.read_text(encoding="utf-8"))
+    rows, notes = [], []
+    total = Counter()
+    for record in data["runs"]:
+        count = Counter()
+        for round_no, one_round in enumerate(record.get("rounds") or [], 1):
+            for r in one_round:
+                pages = cited_pages(r["answer"])
+                retrieved = {tuple(p) for p in r["retrieved"]}
+                missing = sorted(pages - retrieved)
+                saved = r["checks"]
+                differs_citation = bool(CITATION.findall(r["answer"])) != saved["citation"]
+                differs_pages = "cited_pages_retrieved" in saved and saved["cited_pages_retrieved"] != (not missing)
+                count["answers"] += 1
+                count["cited"] += bool(pages)
+                count["passed"] += not missing
+                count["differs"] += differs_citation or differs_pages
+                if missing:
+                    notes.append(f"- {record['name']}（{round_no} 回目）{r['id']}：出典 {format_pages(pages)} ／ "
+                                 f"取得 {format_pages(retrieved)} ／ 検索していない {format_pages(missing)}")
+        if count["answers"]:
+            rows.append(row(record["name"], count))
+            total.update(count)
+    lines = [RECHECK_COLUMNS, ["---"] * len(RECHECK_COLUMNS), *rows, row("合計", total)]
+    text = "\n".join("| " + " | ".join(cell(value) for value in line) + " |" for line in lines)
+    return "\n".join([text, "", "### 検索していないページを出典にした回答", "", *(notes or ["なし"])])
+
+
 # ---------------------------------------------------------------- 実行
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="品質ゲートが MLflow に記録した run を、JSON に書き出して表にする")
@@ -211,12 +265,14 @@ def main(argv: list[str] | None = None) -> int:
     export_parser.add_argument("--out", type=Path, default=RUNS_JSON, help="書き出す先（既定 lectures/08/results/runs.json）")
     table_parser = commands.add_parser("table", help="runs.json を Markdown の表にする（講師のベースラインの行つき）")
     table_parser.add_argument("--runs", type=Path, default=RUNS_JSON, help="読む runs.json（既定 lectures/08/results/runs.json）")
+    recheck_parser = commands.add_parser("recheck", help="保存した回答に、今のゲートの「出典のページ」のルールをかけ直す")
+    recheck_parser.add_argument("--runs", type=Path, default=RUNS_JSON, help="読む runs.json（既定 lectures/08/results/runs.json）")
     args = parser.parse_args(argv)
 
     if args.command == "export":
         return export(args.out)
     try:
-        print(table(args.runs))
+        print(table(args.runs) if args.command == "table" else recheck(args.runs))
     except FileNotFoundError as e:
         # ベースラインなど runs.json 以外が無いときに、runs.json のせいにしない
         missing = Path(e.filename) if e.filename else args.runs

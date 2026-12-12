@@ -301,6 +301,88 @@ def test_table_with_real_data_files(tmp_path):
     assert all(len(cells(line)) == 14 for line in lines)
 
 
+# ---------------------------------------------------------------- recheck
+def test_format_pages():
+    assert runs.format_pages({(2, 52), (2, 51), (3, 12)}) == "第2回 p.51・p.52、第3回 p.12"
+    assert runs.format_pages(set()) == "なし"
+
+
+def test_recheck(tmp_path):
+    """run A は 3 回答（取得したページを出典にした回答・取得していない p.99 を出典にした回答・出典の無い回答）。run B は rounds が None。"""
+    cited_and_retrieved = make_answer(id="lec02-lora", answer="元の重みは固定します（第2回・PDF p.52）", retrieved=[[2, 52]])
+    no_citation = make_answer(id="lec02-lora", answer="元の重みは固定します。", retrieved=[[2, 52]],
+                              checks=make_checks(citation=False, expected_lecture=False))
+    unsearched = make_answer(id="lec02-lora", answer="元の重みは固定します（第2回・PDF p.99）", retrieved=[[2, 52]])
+    path = tmp_path / "runs.json"
+    write_runs_json(path, [make_record("A", rounds=[[cited_and_retrieved, no_citation], [unsearched]]), make_record("B")])
+
+    out = runs.recheck(path)
+    lines = out.splitlines()
+
+    assert lines[0] == "| run | 回答 | 出典のある回答 | 出典のページ ✓ | 保存した判定との食い違い |"
+    assert lines[1] == "| --- | --- | --- | --- | --- |"
+    assert lines[2] == "| A | 3 | 2 | 2/3 | 0 |"  # 出典の無い回答は、このルールでは落とさない（「出典」のルールが落とす）
+    assert lines[3] == "| 合計 | 3 | 2 | 2/3 | 0 |"
+    assert lines[4:7] == ["", "### 検索していないページを出典にした回答", ""]
+    assert lines[7:] == ["- A（2 回目）lec02-lora：出典 第2回 p.99 ／ 取得 第2回 p.52 ／ 検索していない 第2回 p.99"]
+    assert "検索していない 第2回 p.99" in out
+    assert "| B |" not in out and "- B（" not in out  # rounds の無い run は飛ばす
+
+
+def test_recheck_lists_pages_of_one_citation(tmp_path):
+    """1 つの出典の複数ページは、「第2回 p.51・p.52」の形で、出典・取得・検索していないページに並べる。"""
+    ok = make_answer(id="lec02-lora", answer="固定します（第2回・PDF p.52）", retrieved=[[2, 52], [2, 53]])
+    bad = make_answer(id="lec02-lora", answer="固定します（第2回・PDF p.51, p.52）", retrieved=[[2, 52], [2, 53]])
+    path = tmp_path / "runs.json"
+    write_runs_json(path, [make_record("予備モデル", rounds=[[ok], [bad]])])
+
+    lines = runs.recheck(path).splitlines()
+
+    assert lines[2] == "| 予備モデル | 2 | 2 | 1/2 | 0 |"
+    assert lines[-1] == "- 予備モデル（2 回目）lec02-lora：出典 第2回 p.51・p.52 ／ 取得 第2回 p.52・p.53 ／ 検索していない 第2回 p.51"
+
+
+def test_recheck_counts_mismatch_with_saved_citation(tmp_path):
+    """保存した判定は「出典なし」なのに、回答には出典がある。保存した判定が、今の CITATION と合っていない。"""
+    stale = make_answer(checks=make_checks(citation=False))
+    path = tmp_path / "runs.json"
+    write_runs_json(path, [make_record("A", rounds=[[stale]])])
+
+    assert runs.recheck(path).splitlines()[2] == "| A | 1 | 1 | 1/1 | 1 |"
+
+
+def test_recheck_counts_mismatch_with_saved_pages_check(tmp_path):
+    """保存した checks に「出典のページ」の判定があるときは、かけ直した結果と比べる。"""
+    unsearched = {"answer": "固定します（第2回・PDF p.99）", "retrieved": [[2, 52]]}
+    same = make_answer(**unsearched, checks=make_checks(cited_pages_retrieved=False))  # かけ直しても不合格。食い違わない
+    differs = make_answer(**unsearched, checks=make_checks(cited_pages_retrieved=True))  # 保存は合格で、かけ直すと不合格
+    path = tmp_path / "runs.json"
+    write_runs_json(path, [make_record("A", rounds=[[same, differs]])])
+
+    assert runs.recheck(path).splitlines()[2] == "| A | 2 | 2 | 0/2 | 1 |"
+
+
+def test_recheck_without_unsearched_pages(tmp_path):
+    """検索していないページを出典にした回答が無ければ「なし」。run の名前は cell() を通すので、| は \\| になる。"""
+    path = tmp_path / "runs.json"
+    write_runs_json(path, [make_record("a|b", rounds=[[make_answer()]])])
+
+    lines = runs.recheck(path).splitlines()
+
+    assert lines[2] == "| a\\|b | 1 | 1 | 1/1 | 0 |"
+    assert lines[-3:] == ["### 検索していないページを出典にした回答", "", "なし"]
+
+
+def test_recheck_without_any_answers(tmp_path):
+    """回答のある run が 1 つも無いときも、合計の行つきの表を返す。"""
+    path = tmp_path / "runs.json"
+    write_runs_json(path, [make_record("B")])
+
+    lines = runs.recheck(path).splitlines()
+
+    assert lines[2] == "| 合計 | 0 | 0 | 0/0 | 0 |" and lines[-1] == "なし"
+
+
 # ---------------------------------------------------------------- export
 def test_export(tmp_path, monkeypatch, capsys, fixed_baseline):
     db = tmp_path / "mlflow.db"
@@ -396,6 +478,22 @@ def test_main_table_without_baseline(tmp_path, monkeypatch, capsys):
 
     printed = capsys.readouterr().out
     assert str(missing) in printed and "runs.json がありません" not in printed
+
+
+def test_main_recheck_without_runs_json(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(runs, "RUNS_JSON", tmp_path / "none.json")  # 既定の置き場所にも runs.json が無い
+    assert runs.main(["recheck"]) == 1
+    assert "runs.json がありません。先に export を流してください" in capsys.readouterr().out
+
+
+def test_main_recheck(tmp_path, capsys):
+    path = tmp_path / "runs.json"
+    write_runs_json(path, [make_record("A", rounds=[[make_answer()]])])
+
+    assert runs.main(["recheck", "--runs", str(path)]) == 0
+
+    printed = capsys.readouterr().out
+    assert "| A | 1 | 1 | 1/1 | 0 |" in printed and "### 検索していないページを出典にした回答" in printed
 
 
 def test_main_export_then_table(tmp_path, monkeypatch, capsys, fixed_baseline):
