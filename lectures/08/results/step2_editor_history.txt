@@ -1,0 +1,13 @@
+# STEP 2 の原因の確認：VS Code のローカル履歴に残った app/agent.py と、61b1539 の app/agent.py の差分
+# 2026-12-13、Codespaces で実行（時刻は UTC）。コマンド：
+# find ~/.vscode-remote ~/.vscode-server -path "*/User/History/*/entries.json" -exec grep -l "app/agent.py" {} + 2>/dev/null | while read -r e; do for f in "$(dirname "$e")"/*.py; do echo "=== $(date -r "$f" "+%H:%M:%S") $(basename "$f")"; diff <(git show 61b1539:app/agent.py) "$f"; done; done; echo "(end)"
+=== 19:24:31 MFGT.py
+43d42
+< - 根拠ごとに「第N回・PDF p.N」を付ける。資料に記載された例・誤答・過去の仕様を区別する。
+=== 19:25:02 xAOM.py
+42,43c42
+< - 距離は正答の確率ではない。資料が返っても答えがなければ、確認できないと伝える。
+< - 根拠ごとに「第N回・PDF p.N」を付ける。資料に記載された例・誤答・過去の仕様を区別する。
+---
+> - 距離は正答の確率ではない。資料が返っても答えがなければ、確認できないと伝える。git diff --stat app/agent.py | tee lectures/08/results/step2.txt
+(end)
