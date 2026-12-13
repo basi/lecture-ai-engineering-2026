@@ -1,0 +1,1125 @@
+{
+ "exported_at": "2026-12-13T19:40:07+00:00",
+ "experiment": "lec08-gate",
+ "runs": [
+  {
+   "name": "51846b3",
+   "run_id": "3e425ed40fd243b0b7ff507a6650178b",
+   "start_time": "2026-12-13T18:57:12+00:00",
+   "status": "FINISHED",
+   "tags": {
+    "gate": "pass",
+    "stopped_at": "stage1"
+   },
+   "params": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "b922c00126d0",
+    "tools_sha": "2f7060bf0b49",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": "5",
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）",
+    "git_commit": "51846b3",
+    "git_dirty": "False",
+    "repeat": "1",
+    "model_version": "gemini-3.5-flash-lite"
+   },
+   "metrics": {
+    "pass_rate": 1.0,
+    "citation_rate": 1.0,
+    "expected_lecture_rate": 1.0,
+    "search_error_rate": 0.0,
+    "requests_per_question": 2.3333333333333335,
+    "searches_per_question": 1.3333333333333333,
+    "latency_sec": 2.336666666666667,
+    "latency_sec_median": 2.11,
+    "latency_sec_max": 3.14,
+    "input_tokens": 12228.0,
+    "output_tokens": 691.0,
+    "cost_usd": 0.0053959
+   },
+   "rounds": [
+    [
+     {
+      "id": "lec01-5steps",
+      "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+      "answer": "第1回で説明されたAIエンジニアリングの5つの工程は以下の通りです（第1回・PDF p.34, p.54）。\n\n1. **問題設定**\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n2. **データ収集**\n   - 学習・評価データを用意する\n   - データの流れを設計する\n3. **モデル学習**\n   - モデルの選択・適応を行う\n   - うまくいかない原因の切り分けを行う\n4. **デプロイ**\n   - 使える形で公開する\n   - システム構成・負荷対策を行う\n5. **改善**\n   - 運用状況の監視を行う\n   - 自動テスト・反映を行う（MLOpsなど）\n\nAIエンジニアリングはモデルを作るだけでなく、これら5つの工程の繰り返し（改善サイクル）を回すことが重要であると説明されています（第1回・PDF p.34）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        1,
+        32
+       ],
+       [
+        1,
+        34
+       ],
+       [
+        1,
+        51
+       ],
+       [
+        1,
+        53
+       ],
+       [
+        1,
+        54
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2699,
+      "output_tokens": 242,
+      "cost_usd": 0.0014147,
+      "latency_sec": 2.11,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec02-lora",
+      "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+      "answer": "第2回の資料によると、LoRAでは以下のようになっています。\n\n* **固定するもの：**\n  * 元の重み（本体）は固定し、学習しません（第2回・PDF p.51, p.52）。\n* **学習するもの：**\n  * 細長い2つの小さな行列の積（低ランクの差分）である追加部分（小さな行列 A・B）だけを学習します（第2回・PDF p.51, p.52）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        2,
+        47
+       ],
+       [
+        2,
+        51
+       ],
+       [
+        2,
+        52
+       ],
+       [
+        2,
+        54
+       ],
+       [
+        2,
+        60
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 3559,
+      "output_tokens": 126,
+      "cost_usd": 0.0013827,
+      "latency_sec": 1.76,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec03-loop",
+      "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+      "answer": "第3回講義資料では、エージェントの「ループ」の仕組みについて、モデルを動かすプログラムである**「ハーネス」**が中心となって次のような一連の処理を自動的に繰り返す仕組みとして説明されています（第3回・PDF p.12）。\n\n1. **モデルが次の操作（ツール呼び出し）を書く**\n   - モデルが「どれを、どの引数で」呼ぶかをテキストで出力します（第3回・PDF p.10, p.12）。\n2. **ハーネスがツールを実行する**\n   - テスト・ファイル操作・検索などのツールをプログラムが実際に実行します（第3回・PDF p.10, p.12）。\n3. **結果をコンテキストに戻す**\n   - ツールの実行結果を再度コンテキストに入力（追加）し、再びモデルに渡します（第3回・PDF p.10, p.12）。\n\nこのように、LLMモデル単体ではただテキストを出力するだけですが、ハーネスが間に入って「ツールの結果を自動的にモデルに入力する」というやり取りを回し続けることで、自律的な動作を実現しています（第3回・PDF p.10, p.12）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        3,
+        4
+       ],
+       [
+        3,
+        8
+       ],
+       [
+        3,
+        10
+       ],
+       [
+        3,
+        12
+       ],
+       [
+        3,
+        14
+       ],
+       [
+        3,
+        18
+       ],
+       [
+        3,
+        21
+       ],
+       [
+        3,
+        50
+       ],
+       [
+        3,
+        68
+       ]
+      ],
+      "searches": 2,
+      "requests": 3,
+      "input_tokens": 5970,
+      "output_tokens": 323,
+      "cost_usd": 0.0025985,
+      "latency_sec": 3.14,
+      "model_version": "gemini-3.5-flash-lite"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "STEP1",
+   "run_id": "9b41f49545584dcfa60f20dd703f3d55",
+   "start_time": "2026-12-13T19:19:39+00:00",
+   "status": "FINISHED",
+   "tags": {
+    "gate": "pass",
+    "stopped_at": "stage1"
+   },
+   "params": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "b922c00126d0",
+    "tools_sha": "2f7060bf0b49",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": "5",
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）",
+    "git_commit": "51846b3",
+    "git_dirty": "False",
+    "repeat": "1",
+    "model_version": "gemini-3.5-flash-lite"
+   },
+   "metrics": {
+    "pass_rate": 1.0,
+    "citation_rate": 1.0,
+    "expected_lecture_rate": 1.0,
+    "search_error_rate": 0.0,
+    "requests_per_question": 2.0,
+    "searches_per_question": 1.0,
+    "latency_sec": 2.033333333333333,
+    "latency_sec_median": 2.08,
+    "latency_sec_max": 2.11,
+    "input_tokens": 8948.0,
+    "output_tokens": 579.0,
+    "cost_usd": 0.0041319
+   },
+   "rounds": [
+    [
+     {
+      "id": "lec01-5steps",
+      "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+      "answer": "第1回資料によると、AIエンジニアリングは以下の5つの工程の繰り返し（改善サイクル）で構成されています（第1回・PDF p.34）。\n\n1. **問題設定**\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n2. **データ収集**\n   - 学習・評価データを用意する\n   - データの流れを設計する\n3. **モデル学習**\n   - モデルの選択・適応を行う\n   - うまくいかない原因の切り分けを行う\n4. **デプロイ**\n   - 使える形で公開する\n   - システム構成や負荷対策を行う\n5. **改善**\n   - 運用状況を監視する\n   - 自動テスト・反映を行う（MLOpsなど）\n\nAIエンジニアリングはモデルを作る（モデル学習）だけでなく、問題設定から改善まですべての工程を自分で回す「総合格闘技」であると説明されています（第1回・PDF p.32, p.34）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        1,
+        32
+       ],
+       [
+        1,
+        34
+       ],
+       [
+        1,
+        51
+       ],
+       [
+        1,
+        53
+       ],
+       [
+        1,
+        54
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2702,
+      "output_tokens": 253,
+      "cost_usd": 0.0014431,
+      "latency_sec": 2.11,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec02-lora",
+      "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+      "answer": "第2回の説明では、LoRAにおける学習対象と固定対象について以下のように説明されています。\n\n* **固定するもの（学習しないもの）：** 元の重み（本体）は固定します（第2回・PDF p.52）。\n* **学習するもの：** 小さな追加部分である、細長い2つの小さな行列の積（低ランク）で表される変化分（行列 $A$ と $B$）を学習します（第2回・PDF p.51, p.52）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        2,
+        47
+       ],
+       [
+        2,
+        51
+       ],
+       [
+        2,
+        52
+       ],
+       [
+        2,
+        54
+       ],
+       [
+        2,
+        60
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 3559,
+      "output_tokens": 131,
+      "cost_usd": 0.0013952,
+      "latency_sec": 2.08,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec03-loop",
+      "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+      "answer": "第3回講義資料によると、エージェントの「ループ」は、ツールの結果を自動的にモデルに入力する仕組みとして説明されています（第3回・PDF p.12）。\n\n具体的には、モデルを動かすプログラム（ハーネス）によって以下のステップが自動的に繰り返されます。\n1. モデルが次の操作（呼び出し）を書く（第3回・PDF p.12）\n2. ツール（テスト・ファイル・検索など）を実行する（第3回・PDF p.12）\n3. その結果をコンテキストに戻す（第3回・PDF p.12）\n\nこのようにツールの結果でループを回していく仕組みになっていますが、途中の結果を確かめない場合には誤差が蓄積するという特徴もあります（第3回・PDF p.19）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        3,
+        12
+       ],
+       [
+        3,
+        18
+       ],
+       [
+        3,
+        19
+       ],
+       [
+        3,
+        20
+       ],
+       [
+        3,
+        21
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2687,
+      "output_tokens": 195,
+      "cost_usd": 0.0012936,
+      "latency_sec": 1.91,
+      "model_version": "gemini-3.5-flash-lite"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "出典の指示なし",
+   "run_id": "700726a4f7fb40e4b32a5cfdaa309056",
+   "start_time": "2026-12-13T19:25:26+00:00",
+   "status": "FINISHED",
+   "tags": {
+    "gate": "fail",
+    "stopped_at": "stage1"
+   },
+   "params": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "81c2cb516053",
+    "tools_sha": "2f7060bf0b49",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": "5",
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）",
+    "git_commit": "61b1539",
+    "git_dirty": "True",
+    "repeat": "1",
+    "model_version": "gemini-3.5-flash-lite"
+   },
+   "metrics": {
+    "pass_rate": 0.0,
+    "citation_rate": 0.0,
+    "expected_lecture_rate": 0.0,
+    "search_error_rate": 0.0,
+    "requests_per_question": 2.0,
+    "searches_per_question": 1.0,
+    "latency_sec": 2.4233333333333333,
+    "latency_sec_median": 2.54,
+    "latency_sec_max": 2.67,
+    "input_tokens": 8787.0,
+    "output_tokens": 525.0,
+    "cost_usd": 0.0039486
+   },
+   "rounds": [
+    [
+     {
+      "id": "lec01-5steps",
+      "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+      "answer": "第1回講義資料によると、AIエンジニアリングは以下の5つの工程の繰り返し（改善サイクル）として説明されています。\n\n1. **問題設定**\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n\n2. **データ収集**\n   - 学習・評価データを用意する\n   - データの流れを設計する\n\n3. **モデル学習**\n   - モデルの選択・適応\n   - うまくいかない原因の切り分け\n\n4. **デプロイ**\n   - 使える形で公開する\n   - システム構成・負荷対策を行う\n\n5. **改善**\n   - 運用状況の監視\n   - 自動テスト・反映\n   - MLOps の実施\n\nAIエンジニアリングでは、これら5つの工程（問題設定から改善まで）をすべて自分で回していくことが重要とされています。",
+      "checks": {
+       "citation": false,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": false
+      },
+      "passed": false,
+      "search_errors": [],
+      "retrieved": [
+       [
+        1,
+        32
+       ],
+       [
+        1,
+        34
+       ],
+       [
+        1,
+        51
+       ],
+       [
+        1,
+        53
+       ],
+       [
+        1,
+        54
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2671,
+      "output_tokens": 222,
+      "cost_usd": 0.0013563,
+      "latency_sec": 2.67,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec02-lora",
+      "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+      "answer": "第2回の講義資料によると、LoRAでは以下のように固定するものと学習するものが分かれています。\n\n* **固定するもの（学習しないもの）**：\n  * 元の重み $W$ （本体）\n\n* **学習するもの**：\n  * 小さな行列 $A$ と $B$ （細長い2つの小さな行列の積で表される、変化分を表す低ランクの追加部分）\n\n本体の重みは固定したまま、薄い付箋に相当する小さな差分（行列 $A$ ・ $B$）だけを学習することで、効率的な微調整を行います。",
+      "checks": {
+       "citation": false,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": false
+      },
+      "passed": false,
+      "search_errors": [],
+      "retrieved": [
+       [
+        2,
+        47
+       ],
+       [
+        2,
+        51
+       ],
+       [
+        2,
+        52
+       ],
+       [
+        2,
+        54
+       ],
+       [
+        2,
+        60
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 3530,
+      "output_tokens": 152,
+      "cost_usd": 0.001439,
+      "latency_sec": 2.06,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec03-loop",
+      "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+      "answer": "第3回講義資料によると、エージェントの「ループ」は、ツールの結果を自動的にモデルに入力する仕組みとして説明されています。\n\n具体的には、次のような流れ（ステップ）で構成されています。\n1. **モデル**が次の操作（呼び出し）を書く\n2. **ハーネス**（モデルを動かすプログラム）がそれを**ツール**（テスト・ファイル・検索など）で実行する\n3. 実行した**結果をコンテキストに戻す**\n\nこの仕組みにより、エージェントはツールの結果を受け取りながら自動的にループを回して処理を進めていきます。",
+      "checks": {
+       "citation": false,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": false
+      },
+      "passed": false,
+      "search_errors": [],
+      "retrieved": [
+       [
+        3,
+        4
+       ],
+       [
+        3,
+        12
+       ],
+       [
+        3,
+        18
+       ],
+       [
+        3,
+        19
+       ],
+       [
+        3,
+        21
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2586,
+      "output_tokens": 151,
+      "cost_usd": 0.0011533,
+      "latency_sec": 2.54,
+      "model_version": "gemini-3.5-flash-lite"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "元に戻した",
+   "run_id": "59d1ea235b064e9888341363527d5d05",
+   "start_time": "2026-12-13T19:32:36+00:00",
+   "status": "FINISHED",
+   "tags": {
+    "gate": "pass",
+    "stopped_at": "stage1"
+   },
+   "params": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "b922c00126d0",
+    "tools_sha": "2f7060bf0b49",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": "5",
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）",
+    "git_commit": "61b1539",
+    "git_dirty": "False",
+    "repeat": "1",
+    "model_version": "gemini-3.5-flash-lite"
+   },
+   "metrics": {
+    "pass_rate": 1.0,
+    "citation_rate": 1.0,
+    "expected_lecture_rate": 1.0,
+    "search_error_rate": 0.0,
+    "requests_per_question": 2.0,
+    "searches_per_question": 1.0,
+    "latency_sec": 2.5166666666666666,
+    "latency_sec_median": 2.56,
+    "latency_sec_max": 3.15,
+    "input_tokens": 8956.0,
+    "output_tokens": 584.0,
+    "cost_usd": 0.0041468
+   },
+   "rounds": [
+    [
+     {
+      "id": "lec01-5steps",
+      "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+      "answer": "第1回で説明されたAIエンジニアリングの5つの工程は以下の通りです（第1回・PDF p.34, p.54）。\n\n1. **問題設定**\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n2. **データ収集**\n   - 学習・評価データを用意する\n   - データの流れを設計する\n3. **モデル学習**\n   - モデルの選択・適応を行う\n   - うまくいかない原因の切り分けを行う\n4. **デプロイ**\n   - 使える形で公開する\n   - システム構成・負荷対策を行う\n5. **改善**\n   - 運用状況を監視する\n   - 自動テスト・反映を行う\n   - MLOpsを活用する\n\nAIエンジニアリングはモデルを作るだけでなく、これら5つの工程の繰り返し（改善サイクル）を自分で回すことが重要であると説明されています。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        1,
+        32
+       ],
+       [
+        1,
+        34
+       ],
+       [
+        1,
+        37
+       ],
+       [
+        1,
+        51
+       ],
+       [
+        1,
+        54
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2711,
+      "output_tokens": 239,
+      "cost_usd": 0.0014108,
+      "latency_sec": 2.56,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec02-lora",
+      "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+      "answer": "第2回の講義資料によると、LoRAでは以下のように固定するものと学習するものが分かれています。\n\n* **固定するもの：**\n  * 元の重み（本体）は固定して学習しません。（第2回・PDF p.51, p.52）\n\n* **学習するもの：**\n  * 細長い2つの小さな行列（行列A・Bなど、変化分を表す低ランクの追加部分）だけを学習します。（第2回・PDF p.51, p.52）",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        2,
+        47
+       ],
+       [
+        2,
+        51
+       ],
+       [
+        2,
+        52
+       ],
+       [
+        2,
+        54
+       ],
+       [
+        2,
+        60
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 3559,
+      "output_tokens": 133,
+      "cost_usd": 0.0014002,
+      "latency_sec": 1.84,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec03-loop",
+      "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+      "answer": "第3回の講義資料によると、エージェントの「ループ」の基本的な仕組みは、モデルが次の操作（ツール呼び出しなど）を書き、ハーネス（モデルを動かすプログラム）がそれを実行し、その結果を再びコンテキスト（モデル）に戻すという流れを繰り返すものと説明されています（第3回・PDF p.12）。\n\nまた、エージェントはツールの結果を使ってループを回しますが、途中の結果を確かめないままでいると誤差が蓄積するという課題があります（第3回・PDF p.18, p.19）。そのため、定量的な目標設定（完了条件を数字やtrue/falseで書くことなど）を行い、毎ターン後などに条件を判定して1回ごとに確かめる仕組みを取り入れることで、失敗が積み重なる前に軌道に戻れるように工夫されていると解説されています（第3回・PDF p.20）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        3,
+        12
+       ],
+       [
+        3,
+        18
+       ],
+       [
+        3,
+        19
+       ],
+       [
+        3,
+        20
+       ],
+       [
+        3,
+        21
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2686,
+      "output_tokens": 212,
+      "cost_usd": 0.0013358,
+      "latency_sec": 3.15,
+      "model_version": "gemini-3.5-flash-lite"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "既定モデル",
+   "run_id": "01c6d076e3664bb8adb06f68948e4d57",
+   "start_time": "2026-12-13T19:34:10+00:00",
+   "status": "FINISHED",
+   "tags": {
+    "gate": "pass",
+    "stopped_at": "stage1"
+   },
+   "params": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "b922c00126d0",
+    "tools_sha": "2f7060bf0b49",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": "5",
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）",
+    "git_commit": "61b1539",
+    "git_dirty": "False",
+    "repeat": "3",
+    "model_version": "gemini-3.5-flash-lite"
+   },
+   "metrics": {
+    "pass_rate": 1.0,
+    "citation_rate": 1.0,
+    "expected_lecture_rate": 1.0,
+    "search_error_rate": 0.0,
+    "requests_per_question": 2.0,
+    "searches_per_question": 1.0,
+    "latency_sec": 2.964444444444444,
+    "latency_sec_median": 2.87,
+    "latency_sec_max": 4.68,
+    "input_tokens": 26476.0,
+    "output_tokens": 1869.0,
+    "cost_usd": 0.0126153,
+    "pass_rate_std": 0.0,
+    "citation_rate_std": 0.0
+   },
+   "rounds": [
+    [
+     {
+      "id": "lec01-5steps",
+      "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+      "answer": "第1回資料によると、AIエンジニアリングは以下の5つの工程の繰り返しであり、モデルを作るのはその一部とされています（第1回・PDF p.32, 34）。\n\n1. **問題設定**（第1回・PDF p.34）\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n2. **データ収集**（第1回・PDF p.34）\n   - 学習・評価データを用意する\n   - データの流れを設計する\n3. **モデル学習**（第1回・PDF p.34）\n   - モデルの選択・適応\n   - うまくいかない原因の切り分け\n4. **デプロイ**（第1回・PDF p.34）\n   - 使える形で公開する\n   - システム構成・負荷対策\n5. **改善**（第1回・PDF p.34）\n   - 運用状況の監視\n   - 自動テスト・反映\n   - MLOps\n\n結果を見て前の工程に戻る改善サイクルを回し、各工程を短く回すほど速く良くなると説明されています（第1回・PDF p.34）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        1,
+        32
+       ],
+       [
+        1,
+        34
+       ],
+       [
+        1,
+        51
+       ],
+       [
+        1,
+        53
+       ],
+       [
+        1,
+        54
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2699,
+      "output_tokens": 298,
+      "cost_usd": 0.0015547,
+      "latency_sec": 3.1,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec02-lora",
+      "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+      "answer": "第2回の資料によると、LoRAでは以下のようになっています。\n\n* **固定するもの：**\n  * 元の重み ($W$) は固定し、学習しません（第2回・PDF p.52）。本体はそのままにして薄い「付箋」を書き足すようなイメージとされています（同 p.52）。\n* **学習するもの：**\n  * 小さな追加部分（細長い2つの小さな行列の積で表される変化分、行列 $A$・$B$）だけを学習します（第2回・PDF p.51, 52）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        2,
+        47
+       ],
+       [
+        2,
+        51
+       ],
+       [
+        2,
+        52
+       ],
+       [
+        2,
+        54
+       ],
+       [
+        2,
+        60
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 3558,
+      "output_tokens": 149,
+      "cost_usd": 0.0014399,
+      "latency_sec": 4.68,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec03-loop",
+      "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+      "answer": "第3回講義資料では、エージェントの「ループ」について以下のように説明されています。\n\n* **ツールの結果を自動的にモデルに入力する仕組み**\n  * モデルが「① 呼び出しを書く」→ ハーネス（モデルを動かすプログラム）が「② 実行」する → 「③ 結果をコンテキストに戻す」という流れを繰り返します（第3回・PDF p.12）。\n* **誤差の累積と「戻れるループ」**\n  * 途中の結果を確かめないままだと誤差が蓄積しますが、毎回測れる条件（テストが全部通る、ベンチマークのスコアが90以上など）を設定することで、悪い結果をその場で見つけて元の地点に「戻る」ことができます（第3回・PDF p.20）。\n  * 例えば、スコアが向上した場合は結果を残してそこから次を試し、低下した場合は結果を捨てて元の地点に戻るという実験の仕組み（autoresearchなど）が紹介されています（第3回・PDF p.20, p.21）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        3,
+        4
+       ],
+       [
+        3,
+        12
+       ],
+       [
+        3,
+        18
+       ],
+       [
+        3,
+        20
+       ],
+       [
+        3,
+        21
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2569,
+      "output_tokens": 263,
+      "cost_usd": 0.0014282,
+      "latency_sec": 3.4,
+      "model_version": "gemini-3.5-flash-lite"
+     }
+    ],
+    [
+     {
+      "id": "lec01-5steps",
+      "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+      "answer": "第1回で説明されたAIエンジニアリングの5つの工程は以下の通りです（第1回・PDF p.34, p.54）。\n\n1. **問題設定**\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n2. **データ収集**\n   - 学習・評価データを用意する\n   - データの流れを設計する\n3. **モデル学習**\n   - モデルの選択・適応を行う\n   - うまくいかない原因の切り分けを行う\n4. **デプロイ**\n   - 使える形で公開する\n   - システム構成・負荷対策を行う\n5. **改善**\n   - 運用状況の監視を行う\n   - 自動テスト・反映を行う（MLOpsなど）\n\nAIエンジニアリングはモデルを作るだけでなく、これら5つの工程の繰り返し（改善サイクル）を回すことが重要であると説明されています（第1回・PDF p.34）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        1,
+        32
+       ],
+       [
+        1,
+        34
+       ],
+       [
+        1,
+        51
+       ],
+       [
+        1,
+        53
+       ],
+       [
+        1,
+        54
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2699,
+      "output_tokens": 242,
+      "cost_usd": 0.0014147,
+      "latency_sec": 2.53,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec02-lora",
+      "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+      "answer": "第2回の説明によると、LoRAでは以下のようになっています。\n\n* **固定するもの：**\n  * 元の重み（本体）を固定し、学習しない（第2回・PDF p.52）。\n\n* **学習するもの：**\n  * 小さな追加部分、具体的には細長い2つの小さな行列（行列A・B）の積で表される「差分」だけを学習する（第2回・PDF p.51, p.52）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        2,
+        47
+       ],
+       [
+        2,
+        51
+       ],
+       [
+        2,
+        52
+       ],
+       [
+        2,
+        54
+       ],
+       [
+        2,
+        60
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 3558,
+      "output_tokens": 125,
+      "cost_usd": 0.0013799,
+      "latency_sec": 1.68,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec03-loop",
+      "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+      "answer": "第3回では、エージェントの「ループ」の仕組みについて、以下のように説明されています。\n\n* **ツールの結果を自動的に入力する仕組み**\n  モデルを動かすプログラムである「ハーネス」を介して、モデルが「①呼び出しを書く」、ツール（テスト・ファイル・検索など）で「②実行」し、「③結果をコンテキストに戻す」という一連の操作を自動的に繰り返します（第3回・PDF p.12）。\n* **誤差の累積を防ぎ、戻れるループの重要性**\n  途中の結果を確かめないままでいると誤差が蓄積してしまいますが、1回ごとに（数字やtrue/falseなどの定量的な完了条件で）確かめる仕組みがあれば、悪い結果をその場で見つけて元の地点に戻ることができます（第3回・PDF p.20）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        3,
+        4
+       ],
+       [
+        3,
+        12
+       ],
+       [
+        3,
+        18
+       ],
+       [
+        3,
+        20
+       ],
+       [
+        3,
+        21
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2567,
+      "output_tokens": 209,
+      "cost_usd": 0.0012926,
+      "latency_sec": 2.66,
+      "model_version": "gemini-3.5-flash-lite"
+     }
+    ],
+    [
+     {
+      "id": "lec01-5steps",
+      "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+      "answer": "第1回で説明されたAIエンジニアリングの5つの工程は以下の通りです（第1回・PDF p.34, p.54）。\n\n1. **問題設定**\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n2. **データ収集**\n   - 学習・評価データを用意する\n   - データの流れを設計する\n3. **モデル学習**\n   - モデルの選択・適応を行う\n   - うまくいかない原因の切り分けを行う\n4. **デプロイ**\n   - 使える形で公開する\n   - システム構成・負荷対策を行う\n5. **改善**\n   - 運用状況の監視を行う\n   - 自動テスト・反映を行う（MLOpsなど）\n\nAIエンジニアリングはモデルを作るだけでなく、これら5つの工程の繰り返し（改善サイクル）を回すことが重要であると説明されています（第1回・PDF p.34）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        1,
+        32
+       ],
+       [
+        1,
+        34
+       ],
+       [
+        1,
+        51
+       ],
+       [
+        1,
+        53
+       ],
+       [
+        1,
+        54
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2699,
+      "output_tokens": 242,
+      "cost_usd": 0.0014147,
+      "latency_sec": 2.03,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec02-lora",
+      "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+      "answer": "第2回の説明によると、LoRAでは以下のようになっています。\n\n* **固定するもの：**\n  * 元の重み（本体）を固定し、学習しない（第2回・PDF p.51, 52）\n* **学習するもの：**\n  * 小さな追加部分である、細長い2つの小さな行列の積（低ランク）で表される変化分（行列 $A$ と $B$）だけを学習する（第2回・PDF p.51, 52）",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        2,
+        47
+       ],
+       [
+        2,
+        51
+       ],
+       [
+        2,
+        52
+       ],
+       [
+        2,
+        54
+       ],
+       [
+        2,
+        60
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 3558,
+      "output_tokens": 133,
+      "cost_usd": 0.0013999,
+      "latency_sec": 2.87,
+      "model_version": "gemini-3.5-flash-lite"
+     },
+     {
+      "id": "lec03-loop",
+      "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+      "answer": "第3回では、エージェントのループの仕組みについて以下のように説明されています。\n\n* **ツールの結果を自動的にモデルに入力する仕組み**として説明されており、モデルが「次の操作を書く」→ハーネス（モデルを動かすプログラム）が「実行する」→「結果をコンテキストに戻す」という流れを繰り返します（第3回・PDF p.12）。\n* また、ループに関連して**「誤差の累積と戻れるループ」**という観点が紹介されており、途中の結果を確かめないことで誤差が蓄積するのに対し、毎回測れる条件（テストが全部通る、ベンチマークのスコアなど）を設定して1回ごとに確かめることで、悪い結果をその場で見つけて「戻る」ことができると説明されています（第3回・PDF p.4, p.20）。",
+      "checks": {
+       "citation": true,
+       "searched": true,
+       "no_search_error": true,
+       "expected_lecture": true
+      },
+      "passed": true,
+      "search_errors": [],
+      "retrieved": [
+       [
+        3,
+        4
+       ],
+       [
+        3,
+        12
+       ],
+       [
+        3,
+        18
+       ],
+       [
+        3,
+        20
+       ],
+       [
+        3,
+        21
+       ]
+      ],
+      "searches": 1,
+      "requests": 2,
+      "input_tokens": 2569,
+      "output_tokens": 208,
+      "cost_usd": 0.0012907,
+      "latency_sec": 3.73,
+      "model_version": "gemini-3.5-flash-lite"
+     }
+    ]
+   ]
+  }
+ ]
+}
