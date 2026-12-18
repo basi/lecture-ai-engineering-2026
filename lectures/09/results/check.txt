@@ -1,0 +1,27 @@
+# 段 0：python3 $R/runs.py check（open-quri の Codespace、2026-12-18）
+OK Python 3.13.18
+-- A: /workspaces/open-quri
+OK HEAD 88206147a73e（固定したコミットと同じ）
+OK git status: 変更なし
+-- git diff --stat: 差分なし
+OK LLM_PROVIDER: 環境変数にありません（.env の値が使われます）
+OK ANSWER_AGENT_MODEL_NAME: 環境変数にありません（.env の値が使われます）
+-- QURI_TRACE=1
+-- QURI_TRACE_FILE: 環境変数にありません
+OK GEMINI_API_KEY: set
+-- OPENAI_API_KEY: missing
+-- apps/demo-api/.env: 2 項目（コメントと空行は省略。KEY・TOKEN・SECRET・PASSWORD を含む名前の値は伏せています）
+--   LLM_PROVIDER=gemini
+--   ANSWER_AGENT_MODEL_NAME=gemini-3.5-flash-lite
+OK .env の LLM_PROVIDER=gemini
+OK .env の ANSWER_AGENT_MODEL_NAME=gemini-3.5-flash-lite
+OK index.sqlite の大きさ 43077632
+OK index.sqlite の sha256 1f47004917ca…（期待どおり）
+-- index_meta の embedding_model=gemini-embedding-001
+OK apps/demo-api に zip は残っていません
+-- apps/demo-api/data/traces.jsonl: まだありません
+OK pydantic_ai_engine.py の指紋 f202075012ce（変更前）
+OK main.py の指紋 3d5d5adf7082（変更前）
+OK システムプロンプト e8bc154203bc（変更前）、2399 字
+-- http://127.0.0.1:8001/health に繋がりません（pnpm dev の起動前ならこのままで構いません）
+-- 結果: NG はありません
