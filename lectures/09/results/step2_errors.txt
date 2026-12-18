@@ -1,0 +1,14 @@
+# 段 1-2：STEP 2 の 1 回目（2026-12-18）。q01 は 3 回目で ok、q02 は 4 回とも失敗して止まった（終了コード 2）
+# runs.py ask の出力
+label=step2: 全 3 回（質問 3 × repeat 1 × サーバー A）、これから送るのは 3 回
+[1/3] q01 t1 A error 1/4 回目 reason=error_event:generation_failed 2.6s → 60 秒待ってやり直します
+[1/3] q01 t1 A error 2/4 回目 reason=error_event:generation_failed 6.6s → 60 秒待ってやり直します
+[1/3] q01 t1 A ok 20.9s in=6604 out=330 calls=1 basis=grounded(1/1) prompt=e8bc154203bc
+[2/3] q02 t1 A error 1/4 回目 reason=error_event:generation_failed 8.3s → 60 秒待ってやり直します
+[2/3] q02 t1 A error 2/4 回目 reason=error_event:generation_failed 10.1s → 60 秒待ってやり直します
+[2/3] q02 t1 A error 3/4 回目 reason=error_event:generation_failed 8.7s → 60 秒待ってやり直します
+[2/3] q02 t1 A error 4/4 回目 reason=error_event:generation_failed 15.4s
+続けて失敗しました。時間をおいて、同じコマンドに --resume を付けて流し直してください（1 日の上限に当たったときは、日本時間 17 時以降）
+
+# pnpm dev のターミナルに出た原因（例外の行だけを写した）
+pydantic_ai.exceptions.ModelUnavailableError: status_code: 503, model_name: gemini-3.5-flash-lite, body: {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}

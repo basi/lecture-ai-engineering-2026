@@ -1,0 +1,5 @@
+# 段 1-1：STEP 1（画面から q00「講義は毎週何曜日の何時から？」を送った。2026-12-18）
+# pnpm dev のターミナルから、起動の 1 行と、トレースの [answer] と [versions] の行だけを写した（[tool return] の行は、教材の本文を含むので写していない）
+demo-api (http://localhost:8001, LLM_PROVIDER=gemini) と learning-app を起動します...
+[answer]      357字  9.2秒  入力 15,201 / 出力 255 トークン
+[versions]    model=gemini-3.5-flash-lite  prompt=e8bc154203bc
