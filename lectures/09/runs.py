@@ -44,6 +44,8 @@ from datetime import datetime
 from pathlib import Path
 
 EXPECTED_HEAD = "88206147a73e"          # open-quri の固定したコミット（先頭 12 字）
+# 固定したコミットと、回答を作る側（demo-api・chat-core・Python の依存）が同じだと確かめたコミット（先頭 12 字 → 説明）
+EQUIVALENT_HEADS = {"a5110e8cfdb5": "upstream の 2026-12-20 の main。変わったのは画面だけで、回答を作る側は固定したコミットと同じ"}
 EXPECTED_MODEL = "gemini-3.5-flash-lite"
 EXPECTED_INDEX_SIZE = 43077632
 EXPECTED_INDEX_SHA256 = "1f47004917cad5ce294c1d78cdc2935fd4cb911501c895d1e9c8fe72f1e9ccda"
@@ -964,13 +966,17 @@ def mask_env_value(key: str, value: str) -> str:
     return value
 
 
-def check_git(rep: Report, root: Path, title: str, expect_head: str | None, same_as: str) -> str | None:
-    """HEAD・git status・git diff --stat。HEAD が expect_head（same_as は、その呼び名）と同じかを確かめ、HEAD を返す。"""
+def check_git(rep: Report, root: Path, title: str, expect_head: str | None, same_as: str,
+              equivalents: dict | None = None) -> str | None:
+    """HEAD・git status・git diff --stat。HEAD が expect_head（same_as は、その呼び名）と同じかを確かめ、HEAD を返す。
+    equivalents（先頭 12 字 → 説明）にある HEAD も、回答を作る側が同じなので OK にする。"""
     head = git_head(root)
     if head is None:
         rep.add(False, f"{title}HEAD を読めません（{root} が git のリポジトリか確かめてください）")
     elif head == expect_head:
         rep.add(True, f"{title}HEAD {head}（{same_as}と同じ）")
+    elif equivalents and head in equivalents:
+        rep.add(True, f"{title}HEAD {head}（{equivalents[head]}）")
     else:
         rep.add(False, f"{title}HEAD {head}（{same_as}は {expect_head}）")
     code, out = git(root, "status", "--short")
@@ -1115,7 +1121,7 @@ def cmd_check(args, clock) -> int:
     head_a = None
     if OPENQURI.is_dir():
         rep.add(None, f"A: {OPENQURI}")
-        head_a = check_git(rep, OPENQURI, "", EXPECTED_HEAD, "固定したコミット")
+        head_a = check_git(rep, OPENQURI, "", EXPECTED_HEAD, "固定したコミット", EQUIVALENT_HEADS)
     else:
         rep.add(False, f"A: {OPENQURI} がありません（OPENQURI_DIR で場所を指定できます）")
     check_env(rep)

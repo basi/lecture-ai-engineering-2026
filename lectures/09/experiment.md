@@ -144,7 +144,7 @@ python3 $R/runs.py check
 ```
 
 - 期待
-  - HEAD が `88206147a73e`。
+  - HEAD が `88206147a73e`。fork の main を upstream に合わせて `git pull` した場合は `a5110e8cfdb5` でもよい（2026-12-20 の更新は画面だけで、回答を作る側は同じ。`check` は OK と出す）。
   - `pydantic_ai_engine.py` と `main.py` の指紋が「変更前」。
   - 計算したプロンプトが `e8bc154203bc`（変更前）。
   - インデックスの sha256 が一致する。
@@ -400,7 +400,7 @@ python3 $R/runs.py summary --label adv
 
 | 症状 | 対処 |
 |---|---|
-| `check` で HEAD が `88206147a73e` と違う | upstream が更新されている。`git log --oneline -3` を貼って止める（Claude がパッチと期待の値を作り直す） |
+| `check` で HEAD が NG | `88206147a73e` とも `a5110e8cfdb5` とも違う。upstream がさらに更新されている。`git log --oneline -3` を貼って止める（Claude が、回答を作る側が変わったかを確かめ、必要ならパッチと期待の値を作り直す） |
 | `check` で `LLM_PROVIDER` か `ANSWER_AGENT_MODEL_NAME` が環境変数にある | secret か `export` が `.env` を上書きしている。secret なら Repository access から fork を外し、Codespace を止めて開き直す |
 | 「モックモード」で起動した | `check` を流して貼る。`GEMINI_API_KEY` が `missing` なら、0-2 を確かめて Codespace を止めて開き直す |
 | 「埋め込みモデルが一致しない」と出る | zip が違う。`aie-index-gemini.zip` を使う |

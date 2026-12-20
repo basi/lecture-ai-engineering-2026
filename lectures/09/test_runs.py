@@ -1415,6 +1415,18 @@ class CheckTests(TempDirCase):
         self.head, self.status = runs.EXPECTED_HEAD + "0" * 28, ""
         self.assertIn("OK git status: 変更なし", self.check()[1])
 
+    def test_equivalent_head_is_ok_for_a_only(self):
+        # 回答を作る側が同じだと確かめたコミットは、A では OK。B は、A と同じ HEAD かで確かめる
+        self.head = "a5110e8cfdb5" + "0" * 28
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("OK HEAD a5110e8cfdb5（upstream の 2026-12-20 の main。", out)
+        self.build_tree(self.b, link_index=True)
+        self.heads[self.b] = runs.EXPECTED_HEAD + "0" * 28
+        code, out = self.check("--b")
+        self.assertEqual(code, 1)
+        self.assertIn("NG B HEAD 88206147a73e（Aは a5110e8cfdb5）", out)
+
     def test_trace_file_lines_are_counted(self):
         (self.a / runs.TRACE_REL).write_text('{"a":1}\n{"a":2}\n\n', encoding="utf-8")
         self.assertIn("-- apps/demo-api/data/traces.jsonl: 2 行", self.check()[1])
